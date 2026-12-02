@@ -1,0 +1,2916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BLOCK BUSTER: TOKYO SEWERS (STEAM EDITION)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700;800&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ui-font: 'Rajdhani', 'Inter', sans-serif;
+            --mono-font: 'JetBrains Mono', monospace;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #050811;
+            font-family: var(--ui-font);
+            color: #f8fafc;
+        }
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            outline: none;
+        }
+        #game-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            outline: none;
+        }
+        #hudCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            min-height: 48px;
+            background: rgba(8, 13, 26, 0.88);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+            z-index: 30;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 12px;
+            gap: 6px;
+        }
+        .steam-btn {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #f1f5f9;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            letter-spacing: 0.03em;
+        }
+        .steam-btn:hover {
+            background: rgba(14, 116, 144, 0.9);
+            border-color: #38bdf8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+        }
+        .steam-btn-green {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            border-color: #4ade80;
+        }
+        .steam-btn-amber {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            border-color: #fbbf24;
+        }
+        .spring-badge {
+            background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(146, 64, 14, 0.95));
+            border: 1px solid #fde047;
+            color: #fef08a;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+        }
+        .hotbar {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 25;
+            display: flex;
+            gap: 6px;
+            padding: 6px;
+            background: rgba(8, 13, 26, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 12px;
+        }
+        .slot-btn {
+            width: 54px;
+            height: 54px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(71, 85, 105, 0.7);
+            border-radius: 9px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.12s ease;
+        }
+        .slot-btn.active {
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.45);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+            transform: translateY(-3px);
+        }
+        .slot-btn.locked {
+            opacity: 0.38;
+        }
+        .slot-key {
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            font-size: 10px;
+            font-family: var(--mono-font);
+            color: #94a3b8;
+        }
+        .glass-modal {
+            background: rgba(10, 16, 31, 0.95);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.38);
+            border-radius: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+        }
+        #interactBanner {
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 28;
+            display: none;
+        }
+        #bubbleOverlay {
+            position: fixed;
+            bottom: 138px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 29;
+            display: none;
+            max-width: 600px;
+            width: 92%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Steam Tactical Bar with Quick Scene/Level Jump so testing is instant -->
+    <div class="topbar">
+        <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-slate-900/95 px-2.5 py-1 rounded-lg border border-cyan-500/40">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block animate-pulse"></span>
+                <span class="font-extrabold text-white tracking-wider text-xs sm:text-sm">BLOCK BUSTER: STEAM 3D</span>
+            </div>
+            <span id="stageIndicator" class="text-xs sm:text-sm font-bold text-cyan-300 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-700">
+                PROLOGUE: BEN'S TOKYO APARTMENT
+            </span>
+            <div class="spring-badge text-xs sm:text-sm" title="Sewage Springs Currency - Earn from Village Jobs & Monsters!">
+                <span>🌀</span>
+                <span id="springCountDisplay">80</span>
+                <span class="hidden lg:inline text-xs font-bold">SEWAGE SPRINGS</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <select id="quickSceneSelect" class="bg-slate-900 text-cyan-300 border border-cyan-500/50 rounded-lg px-2 py-1 text-xs font-bold cursor-pointer" title="Jump directly to any Scene or Sewer Sector">
+                <option value="house">🏠 Prologue 1: Ben's Tokyo Home</option>
+                <option value="street">🌸 Prologue 2: Sakura Street Bullies</option>
+            </select>
+            <button id="camToggleBtn" class="steam-btn bg-cyan-800/80 border-cyan-400">
+                🎥 View [9]: 3RD PERSON
+            </button>
+            <button id="shopOpenTopBtn" class="steam-btn steam-btn-amber">
+                🛒 ARMORY [B]
+            </button>
+            <button id="levelSelectBtn" class="steam-btn">
+                🗺️ 24 SECTORS
+            </button>
+            <button id="fullscreenBtn" class="steam-btn">
+                ⛶ FULLSCREEN
+            </button>
+            <button id="downloadBtn" class="steam-btn">
+                ⬇ DOWNLOAD HTML
+            </button>
+            <button id="muteBtn" class="steam-btn">
+                🔊 SFX
+            </button>
+        </div>
+    </div>
+
+    <!-- Clickable On-Screen Interaction / Job Prompt -->
+    <div id="interactBanner">
+        <button id="interactClickBtn" class="steam-btn steam-btn-amber px-5 py-2.5 text-sm sm:text-base shadow-xl animate-bounce">
+            Press [E] or Click Here to Interact
+        </button>
+    </div>
+
+    <!-- 3D Character Overhead Dialogue Speech Bubble Box -->
+    <div id="bubbleOverlay" class="glass-modal p-4 border-2 border-cyan-400/70">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="bubbleSpeaker" class="text-cyan-300 font-extrabold text-sm sm:text-base tracking-wide uppercase">MOM</span>
+            <span class="text-xs text-slate-400 font-mono">Press [E] / [SPACE] or Click to Continue</span>
+        </div>
+        <p id="bubbleText" class="text-white text-sm sm:text-base leading-relaxed font-semibold"></p>
+        <div class="mt-2.5 flex justify-end">
+            <button id="bubbleNextBtn" class="steam-btn steam-btn-green px-4 py-1 text-xs">NEXT ▶ [E]</button>
+        </div>
+    </div>
+
+    <!-- 8-Slot Weapon Hotbar -->
+    <div id="hotbarContainer" class="hotbar"></div>
+
+    <!-- 3D WebGL Viewport Container -->
+    <div id="game-container" tabindex="0"></div>
+
+    <!-- 2D Tactical Crosshair, Radar, Boss Bar & Ultrakill Style Overlay -->
+    <canvas id="hudCanvas"></canvas>
+
+    <!-- START / MAIN MENU MODAL -->
+    <div id="menuOverlay" class="fixed inset-0 flex items-center justify-center p-4 pt-14 bg-slate-950/85 z-40 overflow-y-auto">
+        <div class="glass-modal max-w-4xl w-full p-6 sm:p-7 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700/80 pb-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold mb-2">
+                        REALISTIC PBR 3D ENGINE • BLENDER MULTI-JOINT RIGS • 360° MOUSE-LOOK AIMING
+                    </div>
+                    <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+                        BLOCK BUSTER <span class="text-cyan-400">TOKYO SEWERS</span>
+                    </h1>
+                    <p class="text-slate-300 text-sm sm:text-base">
+                        Ben Lee's Realistic 3D Sewer Escape • Enterable Village Buildings, Working Jobs & 12 Colossal Bosses
+                    </p>
+                </div>
+                <div class="flex flex-col gap-2 shrink-0">
+                    <button id="startPrologueBtn" class="steam-btn steam-btn-green px-6 py-3 text-base justify-center shadow-lg">
+                        ▶ PLAY TOKYO PROLOGUE
+                    </button>
+                    <button id="startSewerBtn" class="steam-btn px-5 py-2.5 text-sm justify-center bg-cyan-700 border-cyan-300">
+                        ⚡ JUMP TO SEWER VILLAGE L1
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs sm:text-sm">
+                <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/80 space-y-1.5">
+                    <h3 class="text-cyan-400 font-bold text-base">🎯 360° MOUSE-LOOK & [KEY 9] VIEW</h3>
+                    <p class="text-slate-300 leading-relaxed">
+                        Move your mouse left, right, up, or down to aim your crosshair and rotate your 3D view! Press <strong class="text-white">9</strong> anytime to toggle between <strong class="text-cyan-300">Ben's Eyes (1st-Person)</strong> with an articulated 3D weapon arm and <strong class="text-cyan-300">Behind Ben (3rd-Person)</strong>.
+                    </p>
+                </div>
+                <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/80 space-y-1.5">
+                    <h3 class="text-amber-400 font-bold text-base">🏘️ ENTERABLE VILLAGES & JOBS</h3>
+                    <p class="text-slate-300 leading-relaxed">
+                        Walk inside <strong class="text-white">3D Sewer Village Buildings</strong> (Valve Station, Ramen Kitchen, Hydro-Turbine Foundry, Safehouses)! Press <strong class="text-amber-300">[E]</strong> inside to work jobs, earn <strong class="text-amber-300">🌀 Sewage Springs</strong>, and buy cybernetic upgrades!
+                    </p>
+                </div>
+                <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/80 space-y-1.5">
+                    <h3 class="text-rose-400 font-bold text-base">⚔️ ULTRAKILL COMBAT & 12 BOSSES</h3>
+                    <p class="text-slate-300 leading-relaxed">
+                        Eat Mom's eggs in Tokyo (her face unseen at the stove), confront the bullies on Sakura Street, then battle through <strong class="text-white">24 Sewer Sectors</strong> (2–3 waves each) and <strong class="text-rose-300">12 Colossal Bosses</strong> with Katana <strong class="text-yellow-300">+PARRY!</strong>
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <div><strong class="text-cyan-400">Move 3D:</strong> W, A, S, D</div>
+                <div><strong class="text-cyan-400">Look / Aim:</strong> Mouse Move (or Q/E / Arrows)</div>
+                <div><strong class="text-cyan-400">Jump / Double / Slam:</strong> SPACE / C</div>
+                <div><strong class="text-cyan-400">Dash:</strong> SHIFT</div>
+                <div><strong class="text-cyan-400">Work Job / Talk:</strong> E</div>
+                <div><strong class="text-cyan-400">Fire / Katana +PARRY:</strong> Left-Click / Right-Click or F</div>
+                <div><strong class="text-amber-400">1st/3rd Person:</strong> KEY 9</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPRING GEAR & CYBER-ARMORY SHOP MODAL ([B] KEY) -->
+    <div id="shopModal" class="fixed inset-0 hidden items-center justify-center p-4 pt-14 bg-slate-950/85 z-50">
+        <div class="glass-modal max-w-4xl w-full p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-amber-400">🛒 UNDERGROUND SEWER ARMORY & COIL SHOP</h2>
+                    <p class="text-xs text-slate-300">Spend 🌀 Sewage Springs earned from Village Jobs, Wave Clears, and Bosses!</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="spring-badge text-sm">🌀 <span id="shopSpringsCount">80</span> SPRINGS</div>
+                    <button id="closeShopBtn" class="steam-btn bg-rose-700 border-rose-400">✖ CLOSE [B]</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <h3 class="text-sm font-extrabold text-cyan-300 uppercase tracking-wider mb-2">⚔️ Tactical Weapons & Tools (Keys 1-8)</h3>
+                    <div id="shopWeaponsList" class="space-y-2"></div>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-amber-300 uppercase tracking-wider mb-2">🌀 Coils, Armor & Cyber Upgrades</h3>
+                    <div id="shopUpgradesList" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 24 SEWER SECTORS & 12 BOSSES SELECTOR MODAL -->
+    <div id="levelsModal" class="fixed inset-0 hidden items-center justify-center p-4 pt-14 bg-slate-950/85 z-50">
+        <div class="glass-modal max-w-4xl w-full p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-cyan-400">🗺️ 24 TOKYO SEWER SECTORS & 12 BOSS ARENAS</h2>
+                    <p class="text-xs text-slate-300">Click any Sector or Prologue Scene to teleport immediately and test!</p>
+                </div>
+                <button id="closeLevelsBtn" class="steam-btn bg-rose-700 border-rose-400">✖ CLOSE</button>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+                <button id="lvlJumpHouseBtn" class="steam-btn steam-btn-green">🏠 Prologue 1: Ben's Tokyo Home (Mom's Eggs)</button>
+                <button id="lvlJumpStreetBtn" class="steam-btn bg-pink-700 border-pink-400">🌸 Prologue 2: Sakura Street (Bullies & Manhole)</button>
+            </div>
+            <div id="levelsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </div>
+    </div>
+
+<script>
+// ============================================================================
+// 1. AUDIO SYNTHESIS ENGINE (WEB AUDIO API - NO EXTERNAL ASSETS REQUIRED)
+// ============================================================================
+let audioCtx = null;
+let soundMuted = false;
+
+function playSfx(type) {
+    if (soundMuted) return;
+    try {
+        if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'shoot') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.09);
+            osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'rail') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.28);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.28);
+            osc.start(now); osc.stop(now + 0.28);
+        } else if (type === 'slash') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(540, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.12);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+            osc.start(now); osc.stop(now + 0.12);
+        } else if (type === 'parry') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.setValueAtTime(1480, now + 0.05);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.26);
+            osc.start(now); osc.stop(now + 0.26);
+        } else if (type === 'coin' || type === 'heal') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(620, now);
+            osc.frequency.exponentialRampToValueAtTime(1240, now + 0.14);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+            osc.start(now); osc.stop(now + 0.14);
+        } else if (type === 'hit') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.linearRampToValueAtTime(55, now + 0.14);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+            osc.start(now); osc.stop(now + 0.14);
+        } else if (type === 'dash') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.11);
+            osc.start(now); osc.stop(now + 0.11);
+        }
+    } catch (e) {}
+}
+
+// ============================================================================
+// 2. WEAPONS, UPGRADES, 12 MOB TYPES, 12 COLOSSAL BOSSES & 24 SEWER SECTORS
+// ============================================================================
+const WEAPONS = [
+    { id: 0, name: "HF Plasma Katana",   key: "1", icon: "⚔️", color: "#38bdf8", unlocked: true,  cooldown: 0.22, price: 0,   desc: "High-Frequency thermal blade. Cleaves foes & +PARRIES enemy orbs!" },
+    { id: 1, name: "Sewer Pulse Blaster",key: "2", icon: "🔫", color: "#4ade80", unlocked: true,  cooldown: 0.11, price: 0,   desc: "Rapid-fire high-velocity plasma sidearm." },
+    { id: 2, name: "Prism Scattergun",   key: "3", icon: "💥", color: "#fb923c", unlocked: false, cooldown: 0.46, price: 65,  desc: "Fires 7 superheated tungsten-flak pellets in a wide cone." },
+    { id: 3, name: "Magnetic Grapple",   key: "4", icon: "🪝", color: "#10b981", unlocked: false, cooldown: 0.36, price: 85,  desc: "Zips Ben toward targets & magnetizes all nearby Sewage Springs!" },
+    { id: 4, name: "Pipe-Bomb Launcher", key: "5", icon: "💣", color: "#ef4444", unlocked: false, cooldown: 0.55, price: 110, desc: "Lobs explosive demolition charges with huge AOE blast damage." },
+    { id: 5, name: "Ricochet Shuriken",  key: "6", icon: "🥷", color: "#2dd4bf", unlocked: false, cooldown: 0.17, price: 135, desc: "Fires triple gyro-stabilized titanium stars that bounce off walls." },
+    { id: 6, name: "Cryo-Sludge Ray",    key: "7", icon: "❄️", color: "#38bdf8", unlocked: false, cooldown: 0.09, price: 160, desc: "Flash-freezes hostile sewer mutants in solid sub-zero ice!" },
+    { id: 7, name: "Hyper-Railcannon",   key: "8", icon: "⚡", color: "#f43f5e", unlocked: false, cooldown: 0.95, price: 195, desc: "Instant piercing hyper-velocity beam that vaporizes lines of enemies." }
+];
+
+const SHOP_UPGRADES = [
+    { id: 'heal',         name: "Emergency Med-Injector",    icon: "💉", price: 25,  desc: "Instantly restores 100% of Ben Lee's Health." },
+    { id: 'maxhp',        name: "Titanium Vest (+30 Max HP)",icon: "🛡️", price: 60,  desc: "Permanently increases Max HP by +30 and heals." },
+    { id: 'dmg',          name: "Overclock Core (+20% DMG)", icon: "🔥", price: 75,  desc: "Permanently boosts all weapon & katana damage by +20%." },
+    { id: 'speed_coil',   name: "Hydraulic Speed Coil",      icon: "🌀", price: 80,  desc: "Permanently increases sprint speed & dash recharge by +25%." },
+    { id: 'gravity_coil', name: "Jump-Jet Gravity Coil",     icon: "🚀", price: 80,  desc: "Boosts jump power & grants +1 extra mid-air jump!" },
+    { id: 'regen_coil',   name: "Nano-Regen Implant",        icon: "💚", price: 110, desc: "Passively regenerates +4 HP per second during combat." }
+];
+
+const MOB_TYPES = [
+    { id: 'slime',   name: 'Bio-Sludge Crawler',   torso: '#16a34a', limbs: '#14532d', skin: '#4ade80', hp: 52,  dmg: 18, scale: 0.98, mode: 'chase' },
+    { id: 'rat',     name: 'Mutant Rabid Stalker', torso: '#854d0e', limbs: '#422006', skin: '#ca8a04', hp: 48,  dmg: 20, scale: 0.94, mode: 'rush' },
+    { id: 'spitter', name: 'Venom Bile Spitter',   torso: '#65a30d', limbs: '#365314', skin: '#a3e635', hp: 64,  dmg: 22, scale: 1.04, mode: 'ranged' },
+    { id: 'turtle',  name: 'Armored Kappa Brute',  torso: '#0f766e', limbs: '#134e4a', skin: '#2dd4bf', hp: 96,  dmg: 24, scale: 1.18, mode: 'heavy' },
+    { id: 'bat',     name: 'Winged Shrieker Fiend',torso: '#7e22ce', limbs: '#4c1d95', skin: '#c084fc', hp: 46,  dmg: 21, scale: 0.92, mode: 'fly' },
+    { id: 'drone',   name: 'Autonomous Hunt-Drone',torso: '#0284c7', limbs: '#0c4a6e', skin: '#38bdf8', hp: 66,  dmg: 24, scale: 1.0,  mode: 'ranged' },
+    { id: 'spore',   name: 'Mycelium Mortar Husk', torso: '#be185d', limbs: '#831843', skin: '#f472b6', hp: 76,  dmg: 26, scale: 1.08, mode: 'ranged' },
+    { id: 'eel',     name: 'Arc-Volt Shock Trooper',torso:'#ca8a04', limbs: '#713f12', skin: '#facc15', hp: 72,  dmg: 27, scale: 1.05, mode: 'rush' },
+    { id: 'skull',   name: 'Cyber-Ronin Enforcer', torso: '#475569', limbs: '#1e293b', skin: '#e2e8f0', hp: 86,  dmg: 28, scale: 1.12, mode: 'ranged' },
+    { id: 'magma',   name: 'Furnace Slag Brute',   torso: '#c2410c', limbs: '#7c2d12', skin: '#fb923c', hp: 108, dmg: 30, scale: 1.22, mode: 'heavy' },
+    { id: 'sentry',  name: 'Aegis Rail-Sentry',    torso: '#0e7490', limbs: '#164e63', skin: '#22d3ee', hp: 115, dmg: 31, scale: 1.15, mode: 'ranged' },
+    { id: 'stalker', name: 'Phantom Phase Assassin',torso:'#6d28d9', limbs: '#3b0764', skin: '#a78bfa', hp: 130, dmg: 32, scale: 1.18, mode: 'rush' }
+];
+
+const BOSS_CONFIGS = {
+    2:  { name: 'BIO-SLUDGE BEHEMOTH',       torso: '#15803d', crown: '#facc15', hp: 520,  dmg: 32, scale: 2.5, taunt: "GURGLE! YOU FELL DEEP INTO SHIBUYA'S DRAIN, BEN LEE! DROWN IN TOXIC MUCK!", unlock: "Mutant Rabid Stalker" },
+    4:  { name: 'IRONJAW HYDRAULIC GATOR',   torso: '#166534', crown: '#94a3b8', hp: 660,  dmg: 34, scale: 2.6, taunt: "CRUNCH! MY HYDRAULIC STEEL JAWS SHEAR THROUGH PIPES AND BONE ALIKE!", unlock: "Venom Bile Spitter" },
+    6:  { name: 'ARACHNO-BROOD MATRIARCH',   torso: '#6b21a8', crown: '#f43f5e', hp: 780,  dmg: 35, scale: 2.7, taunt: "KSSSH! TANGLED IN MY NEON BIO-WEBS! YOU'LL NEVER REACH SCHOOL!", unlock: "Armored Kappa Brute" },
+    8:  { name: 'EXCAVATOR MECH TITAN-08',   torso: '#c2410c', crown: '#38bdf8', hp: 920,  dmg: 36, scale: 2.8, taunt: "ALERT: UNAUTHORIZED STUDENT IN SECTOR 8. ENGAGING DEMOLITION DRILLS!", unlock: "Winged Shrieker Fiend" },
+    10: { name: 'SPORE-COLOSSUS HIVEMIND',   torso: '#9d174d', crown: '#4ade80', hp: 1060, dmg: 38, scale: 2.9, taunt: "INHALE THE BIOLUMINESCENT SPORES, BEN LEE! JOIN THE UNDERGROUND!", unlock: "Autonomous Hunt-Drone" },
+    12: { name: 'HIGH-VOLTAGE LEVIATHAN',    torso: '#0369a1', crown: '#facc15', hp: 1200, dmg: 39, scale: 2.9, taunt: "BZZZT! 100,000 VOLTS OF HYDRO-TURBINE FURY! FRY IN THE CONDUIT!", unlock: "Mycelium Mortar Husk" },
+    14: { name: 'REVENANT SHOGUN AUTOMATON', torso: '#991b1b', crown: '#fbbf24', hp: 1360, dmg: 40, scale: 3.0, taunt: "I GUARDED EDO'S UNDERGROUND CATACOMBS FOR CENTURIES! DRAW YOUR KATANA!", unlock: "Arc-Volt Shock Trooper" },
+    16: { name: 'THERMAL FOUNDRY OVERLORD',  torso: '#9a3412', crown: '#fde047', hp: 1520, dmg: 42, scale: 3.1, taunt: "ROAAAR! WHITE-HOT MOLTEN SLAG COURSING THROUGH MY CORE! INCINERATE!", unlock: "Cyber-Ronin Enforcer" },
+    18: { name: 'CRYO-REACTOR HYDRA MECH',   torso: '#0e7490', crown: '#f472b6', hp: 1680, dmg: 43, scale: 3.1, taunt: "ABSOLUTE ZERO! OUR LIQUID NITROGEN CANNONS WILL SHATTER YOUR BONES!", unlock: "Furnace Slag Brute" },
+    20: { name: 'AEGIS MAINFRAME WARDEN',    torso: '#115e59', crown: '#ef4444', hp: 1850, dmg: 44, scale: 3.2, taunt: "TARGET LOCKED: BEN LEE. CHARGING ORBITAL RAILCANNON ARRAY!", unlock: "Aegis Rail-Sentry" },
+    22: { name: 'PHANTOM BULLY NEMESIS',     torso: '#4c1d95', crown: '#f43f5e', hp: 2050, dmg: 45, scale: 3.3, taunt: "HAHA! THE SEWER GAVE FORM TO DAIKI AND YOUR BULLIES! STAY DOWN!", unlock: "Phantom Phase Assassin" },
+    24: { name: 'OMEGA SEWER SOVEREIGN',     torso: '#881337', crown: '#facc15', hp: 2450, dmg: 48, scale: 3.5, taunt: "THE MANHOLE LADDER TO TOKYO IS RIGHT BEHIND ME! PROVE YOU ARE THE BLOCK BUSTER!", unlock: "ALL 24 SECTORS CLEARED!" }
+};
+
+const BIOME_THEMES = [
+    { name: "Shibuya Mossy Storm Drain",     wall: '#1e293b', floor: '#334155', water: '#16a34a', fog: '#08121e' },
+    { name: "Shinjuku Rust Pipeway",         wall: '#27272a', floor: '#3f3f46', water: '#ca8a04', fog: '#14110b' },
+    { name: "Akihabara Neon Conduit",        wall: '#1e1b4b', floor: '#312e81', water: '#06b6d4', fog: '#090820' },
+    { name: "Roppongi Fungal Cistern",       wall: '#3b0764', floor: '#4c1d95', water: '#ec4899', fog: '#180426' },
+    { name: "Odaiba Hydro-Turbine Trench",   wall: '#0c4a6e', floor: '#075985', water: '#38bdf8', fog: '#051829' },
+    { name: "Edo Catacomb Floodgate",        wall: '#450a0a', floor: '#7f1d1d', water: '#f97316', fog: '#1c0505' },
+    { name: "Tokyo Geothermal Slag Core",    wall: '#431407', floor: '#7c2d12', water: '#ef4444', fog: '#1f0903' },
+    { name: "Omega Surface Outflow Ladder",  wall: '#0f172a', floor: '#1e293b', water: '#22d3ee', fog: '#060c18' }
+];
+
+const NPC_ROSTER = [
+    { name: "Engineer Ken",   job: "Valve Pressure Station", pay: 35, giftGun: null, line: "Welcome to our Sewer Village, Ben! Walk into the Valve Station and press [E] to equalize pressure for +35 Sewage Springs!" },
+    { name: "Chef Haru",      job: "Underground Ramen Bar",  pay: 40, giftGun: 2,    line: "Hungry down here? Help me prep broth inside the Ramen Kitchen for +40 Springs! Also take this Prism Scattergun [Key 3]!" },
+    { name: "Scout Mika",     job: "Hydro-Turbine Welder",   pay: 45, giftGun: 3,    line: "Watch out ahead! Take my Magnetic Grapple [Key 4]—and weld turbines inside the workshop anytime for +45 Sewage Springs!" },
+    { name: "Demoman Taro",   job: "Pipe-Bomb Foundry",      pay: 50, giftGun: 4,    line: "Heavy mutants ahead! Take this Pipe-Bomb Launcher [Key 5] and work the foundry press for +50 Springs!" },
+    { name: "Shinobi Ren",    job: "Blade Grinding Shop",    pay: 55, giftGun: 5,    line: "Precision wins battles. Here is the Ricochet Shuriken Driver [Key 6]! Sharpen blades inside for +55 Springs!" },
+    { name: "Dr. Aoi",        job: "Cryo-Coolant Lab",       pay: 60, giftGun: 6,    line: "The lower sectors burn hot. Equip this Cryo-Sludge Freeze Ray [Key 7] and cycle the coolant valves for +60 Springs!" },
+    { name: "Captain Vance",  job: "Hyper-Core Reactor",     pay: 70, giftGun: 7,    line: "Final stretch to the surface! Take the Hyper-Railcannon [Key 8]! Stabilize the reactor inside for +70 Springs!" }
+];
+
+const LEVELS = Array.from({ length: 24 }, (_, idx) => {
+    const num = idx + 1;
+    const theme = BIOME_THEMES[Math.floor(idx / 3) % BIOME_THEMES.length];
+    const npc = NPC_ROSTER[idx % NPC_ROSTER.length];
+    return {
+        num,
+        title: `SECTOR ${num}: ${theme.name.toUpperCase()}`,
+        theme,
+        npc,
+        waves: (num % 2 === 0) ? 3 : 2,
+        boss: BOSS_CONFIGS[num] || null
+    };
+});
+
+// ============================================================================
+// 3. GLOBAL GAME STATE, PLAYER, CAMERA & STYLE METER
+// ============================================================================
+const container = document.getElementById('game-container');
+const hudCanvas = document.getElementById('hudCanvas');
+const ctx = hudCanvas.getContext('2d');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+
+const keys = {};
+const mouse = {
+    x: W / 2,
+    y: H / 2,
+    lastX: null,
+    lastY: null,
+    leftDown: false,
+    rightDown: false
+};
+
+let gameState = 'MENU'; // 'MENU', 'PROLOGUE_HOUSE', 'PROLOGUE_STREET', 'FALL_CUTSCENE', 'PLAYING'
+let cameraViewMode = '3RD'; // '3RD' or '1ST' (Toggled via Key 9)
+let camYaw = 0;         // 0 = looking down +X axis
+let camPitch = -0.06;   // Vertical look angle in radians (-1.15 to +1.15)
+let currentLevelIdx = 0;
+let sewageSprings = 80;
+let screenShake = 0;
+
+const player = {
+    x: 6, y: 0, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    hp: 100, maxHp: 100,
+    grounded: true,
+    jumpsLeft: 2,
+    maxJumps: 2,
+    dashes: 3,
+    dashTimer: 0,
+    slamming: false,
+    invulnTimer: 0,
+    currentGun: 1,
+    shootCooldown: 0,
+    meleeTimer: 0,
+    recoilTimer: 0,
+    dmgMult: 1.0,
+    speedMult: 1.0,
+    regenRate: 0,
+    walkCycle: 0,
+    facingYaw: 0,
+    ateEggs: false,
+    insideBuilding: null
+};
+
+let stylePoints = 0;
+let styleFeed = [];
+const STYLE_RANKS = [
+    { min: 0,    rank: 'D',         title: 'DESTRUCTIVE',   color: '#94a3b8' },
+    { min: 150,  rank: 'C',         title: 'CHAOTIC',       color: '#4ade80' },
+    { min: 350,  rank: 'B',         title: 'BRUTAL',        color: '#38bdf8' },
+    { min: 650,  rank: 'A',         title: 'ANARCHIC',      color: '#c084fc' },
+    { min: 1000, rank: 'S',         title: 'SUPREME',       color: '#fb923c' },
+    { min: 1450, rank: 'SS',        title: 'SSADISTIC',     color: '#facc15' },
+    { min: 1950, rank: 'SSS',       title: 'SSSHITSTORM',   color: '#f43f5e' },
+    { min: 2500, rank: 'ULTRAKILL', title: 'BLOCK BUSTER!', color: '#fde047' }
+];
+
+function addStyle(pts, label, color = '#fde047') {
+    stylePoints = Math.min(3200, stylePoints + pts);
+    styleFeed.unshift({ label: `${label} +${pts}`, color, timer: 2.6 });
+    if (styleFeed.length > 6) styleFeed.pop();
+}
+
+// ============================================================================
+// 4. REALISTIC PBR THREE.JS ENGINE & BLENDER MULTI-JOINT SKELETAL RIGS
+// ============================================================================
+let scene, camera, renderer;
+let worldGroup, dynamicGroup, fpViewGroup;
+let benRig = null;
+let fpArmRig = null;
+let benLight = null;
+let muzzleLight = null;
+
+let pbrDiffuseTex = null;
+let pbrNormalTex = null;
+let pbrTatamiTex = null;
+
+function createProceduralPBRTextures() {
+    // 1. Concrete / Industrial Panel Diffuse Map
+    const c1 = document.createElement('canvas');
+    c1.width = 256; c1.height = 256;
+    const g1 = c1.getContext('2d');
+    g1.fillStyle = '#cbd5e1';
+    g1.fillRect(0, 0, 256, 256);
+    g1.strokeStyle = 'rgba(15,23,42,0.32)';
+    g1.lineWidth = 3;
+    g1.strokeRect(2, 2, 252, 252);
+    g1.strokeRect(128, 0, 2, 256);
+    g1.strokeRect(0, 128, 256, 2);
+    for (let i = 0; i < 1800; i++) {
+        const v = 170 + Math.floor(Math.random() * 80);
+        g1.fillStyle = `rgba(${v},${v},${v},0.22)`;
+        g1.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    pbrDiffuseTex = new THREE.CanvasTexture(c1);
+    pbrDiffuseTex.wrapS = THREE.RepeatWrapping;
+    pbrDiffuseTex.wrapT = THREE.RepeatWrapping;
+
+    // 2. Tangent-Space Normal Map
+    const c2 = document.createElement('canvas');
+    c2.width = 256; c2.height = 256;
+    const g2 = c2.getContext('2d');
+    g2.fillStyle = 'rgb(128,128,255)';
+    g2.fillRect(0, 0, 256, 256);
+    g2.strokeStyle = 'rgb(95,175,255)';
+    g2.lineWidth = 3;
+    g2.strokeRect(3, 3, 250, 250);
+    for (let i = 0; i < 1600; i++) {
+        const nx = 112 + Math.floor(Math.random() * 32);
+        const ny = 112 + Math.floor(Math.random() * 32);
+        g2.fillStyle = `rgb(${nx},${ny},255)`;
+        g2.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    pbrNormalTex = new THREE.CanvasTexture(c2);
+    pbrNormalTex.wrapS = THREE.RepeatWrapping;
+    pbrNormalTex.wrapT = THREE.RepeatWrapping;
+
+    // 3. Japanese Tatami Mat Weave Texture
+    const c3 = document.createElement('canvas');
+    c3.width = 128; c3.height = 128;
+    const g3 = c3.getContext('2d');
+    g3.fillStyle = '#a3b18a';
+    g3.fillRect(0, 0, 128, 128);
+    g3.strokeStyle = '#3a5a40';
+    g3.lineWidth = 6;
+    g3.strokeRect(3, 3, 122, 122);
+    g3.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let y = 8; y < 120; y += 4) {
+        g3.fillRect(8, y, 112, 1.5);
+    }
+    pbrTatamiTex = new THREE.CanvasTexture(c3);
+    pbrTatamiTex.wrapS = THREE.RepeatWrapping;
+    pbrTatamiTex.wrapT = THREE.RepeatWrapping;
+}
+
+function makePBRSurfaceMat(colorHex, repX = 8, repY = 8, roughness = 0.4, metalness = 0.2) {
+    const diff = pbrDiffuseTex.clone();
+    diff.needsUpdate = true;
+    diff.repeat.set(repX, repY);
+    const norm = pbrNormalTex.clone();
+    norm.needsUpdate = true;
+    norm.repeat.set(repX, repY);
+    return new THREE.MeshStandardMaterial({
+        color: colorHex,
+        map: diff,
+        normalMap: norm,
+        normalScale: new THREE.Vector2(0.5, 0.5),
+        roughness,
+        metalness
+    });
+}
+
+/**
+ * BLENDER-STYLE MULTI-JOINT SKELETAL RIG GENERATOR (100% Three.js r128 Safe Geometries)
+ * Hierarchy: Root -> Pelvis, Left/Right Hip -> Thigh -> Knee -> Shin -> Boot,
+ *            TorsoGroup -> Abdomen/Chest/Collar, Left/Right Shoulder -> UpperArm -> Elbow -> Forearm -> Hand (+Weapon),
+ *            HeadGroup -> Neck/Cranium/3D Eyes/Brows/Hair/Accessories
+ */
+function createCharacterRig(opts = {}) {
+    const scale = opts.scale || 1.0;
+    const skinHex = opts.skin || '#f1c27d';
+    const torsoHex = opts.torso || '#0284c7';
+    const legsHex = opts.legs || '#1e293b';
+    const hairHex = opts.hair || '#271c19';
+
+    const root = new THREE.Group();
+    root.scale.set(scale, scale, scale);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.42, metalness: 0.05 });
+    const jacketMat = new THREE.MeshStandardMaterial({
+        color: torsoHex,
+        normalMap: pbrNormalTex,
+        normalScale: new THREE.Vector2(0.25, 0.25),
+        roughness: 0.45,
+        metalness: 0.18
+    });
+    const pantsMat = new THREE.MeshStandardMaterial({
+        color: legsHex,
+        normalMap: pbrNormalTex,
+        normalScale: new THREE.Vector2(0.2, 0.2),
+        roughness: 0.55,
+        metalness: 0.1
+    });
+    const bootMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.32, metalness: 0.3 });
+
+    // 1. Pelvis
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.46, 0.52, 16), pantsMat);
+    pelvis.scale.set(0.85, 1, 1.15);
+    pelvis.position.set(0, 2.0, 0);
+    pelvis.castShadow = true;
+    root.add(pelvis);
+
+    // 2. Multi-Joint Articulated Legs (Hip -> Thigh -> Knee -> Shin -> Boot)
+    function makeLeg(sideZ) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(0, 1.95, sideZ);
+
+        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 12), pantsMat);
+        hipPivot.add(hipJoint);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.25, 1.0, 14), pantsMat);
+        thigh.position.set(0, -0.5, 0);
+        thigh.castShadow = true;
+        hipPivot.add(thigh);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, -0.98, 0);
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), pantsMat);
+        kneePivot.add(kneeJoint);
+
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.92, 14), pantsMat);
+        shin.position.set(0, -0.46, 0);
+        shin.castShadow = true;
+        kneePivot.add(shin);
+
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 0.36), bootMat);
+        boot.position.set(0.1, -0.88, 0);
+        boot.castShadow = true;
+        kneePivot.add(boot);
+
+        hipPivot.add(kneePivot);
+        hipPivot.userData = { kneePivot };
+        return hipPivot;
+    }
+
+    const leftLeg = makeLeg(-0.36);
+    const rightLeg = makeLeg(0.36);
+    root.add(leftLeg);
+    root.add(rightLeg);
+
+    // 3. Spine, Abdomen & Sculpted Chest
+    const torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, 3.0, 0);
+
+    const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.48, 0.85, 16), jacketMat);
+    abdomen.scale.set(0.84, 1, 1.15);
+    abdomen.position.set(0, -0.38, 0);
+    abdomen.castShadow = true;
+    torsoGroup.add(abdomen);
+
+    const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.54, 1.12, 18), jacketMat);
+    chest.scale.set(0.86, 1, 1.22);
+    chest.position.set(0, 0.22, 0);
+    chest.castShadow = true;
+    torsoGroup.add(chest);
+
+    const coreEmblem = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 12, 12),
+        new THREE.MeshStandardMaterial({
+            color: opts.isHostile ? 0xef4444 : 0x38bdf8,
+            emissive: opts.isHostile ? 0xdc2626 : 0x0284c7,
+            emissiveIntensity: 0.75
+        })
+    );
+    coreEmblem.position.set(0.5, 0.26, 0);
+    torsoGroup.add(coreEmblem);
+    root.add(torsoGroup);
+
+    // 4. Multi-Joint Articulated Arms (Shoulder -> UpperArm -> Elbow -> Forearm -> Hand + Weapon)
+    function makeArm(sideZ, isRight) {
+        const shoulderPivot = new THREE.Group();
+        shoulderPivot.position.set(0, 3.68, sideZ);
+
+        const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), jacketMat);
+        shoulderPivot.add(deltoid);
+
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.84, 14), jacketMat);
+        upperArm.position.set(0, -0.42, 0);
+        upperArm.castShadow = true;
+        shoulderPivot.add(upperArm);
+
+        const elbowPivot = new THREE.Group();
+        elbowPivot.position.set(0, -0.84, 0);
+        elbowPivot.rotation.z = 0.25;
+
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), skinMat);
+        elbowPivot.add(elbowJoint);
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.78, 14), skinMat);
+        forearm.position.set(0, -0.39, 0);
+        forearm.castShadow = true;
+        elbowPivot.add(forearm);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), skinMat);
+        hand.position.set(0, -0.8, 0);
+        elbowPivot.add(hand);
+
+        let weaponBarrel = null;
+        if (isRight && opts.hasWeapon) {
+            const gunGrp = new THREE.Group();
+            gunGrp.position.set(0.5, -0.8, 0);
+
+            const receiver = new THREE.Mesh(
+                new THREE.BoxGeometry(1.25, 0.26, 0.20),
+                new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.8, roughness: 0.22 })
+            );
+            gunGrp.add(receiver);
+
+            weaponBarrel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.075, 0.075, 1.45, 12),
+                new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.8, metalness: 0.85, roughness: 0.15 })
+            );
+            weaponBarrel.rotation.z = Math.PI / 2;
+            weaponBarrel.position.set(0.32, 0.08, 0);
+            gunGrp.add(weaponBarrel);
+
+            elbowPivot.add(gunGrp);
+        }
+
+        shoulderPivot.add(elbowPivot);
+        shoulderPivot.userData = { elbowPivot, weaponBarrel };
+        return shoulderPivot;
+    }
+
+    const leftArm = makeArm(-0.88, false);
+    const rightArm = makeArm(0.88, true);
+    root.add(leftArm);
+    root.add(rightArm);
+
+    // 5. Sculpted Head, 3D Eyes, Brows & Hair
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 4.5, 0);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.4, 12), skinMat);
+    neck.position.set(0, -0.42, 0);
+    headGroup.add(neck);
+
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.54, 20, 20), skinMat);
+    skull.scale.set(1.04, 1.12, 0.96);
+    skull.castShadow = true;
+    headGroup.add(skull);
+
+    if (opts.backTurnedMom) {
+        // Mom's head is completely covered in dark hair with a bun & hairpin so her face is unseen
+        const fullHair = new THREE.Mesh(
+            new THREE.SphereGeometry(0.58, 18, 18),
+            new THREE.MeshStandardMaterial({ color: '#1a1615', roughness: 0.45 })
+        );
+        headGroup.add(fullHair);
+
+        const bun = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 14, 14),
+            new THREE.MeshStandardMaterial({ color: '#1a1615', roughness: 0.4 })
+        );
+        bun.position.set(-0.6, 0.12, 0);
+        headGroup.add(bun);
+
+        const hairpin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8),
+            new THREE.MeshStandardMaterial({ color: '#f43f5e', metalness: 0.5, roughness: 0.2 })
+        );
+        hairpin.rotation.x = Math.PI / 2;
+        hairpin.position.set(-0.66, 0.16, 0);
+        headGroup.add(hairpin);
+
+        const apronBow = new THREE.Mesh(
+            new THREE.BoxGeometry(0.22, 0.45, 0.85),
+            new THREE.MeshStandardMaterial({ color: '#fbcfe8', roughness: 0.5 })
+        );
+        apronBow.position.set(-0.55, -1.6, 0);
+        headGroup.add(apronBow);
+    } else {
+        // 3D Eyes & Pupils facing +X
+        const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const pupilMat = new THREE.MeshStandardMaterial({
+            color: opts.isHostile ? 0xef4444 : 0x0f172a,
+            emissive: opts.isHostile ? 0xdc2626 : 0x000000,
+            emissiveIntensity: opts.isHostile ? 0.85 : 0
+        });
+        for (const side of [-1, 1]) {
+            const eyeZ = side * 0.20;
+            const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), whiteMat);
+            sclera.scale.set(0.55, 1, 1);
+            sclera.position.set(0.49, 0.09, eyeZ);
+            headGroup.add(sclera);
+
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), pupilMat);
+            pupil.position.set(0.54, 0.09, eyeZ);
+            headGroup.add(pupil);
+        }
+
+        // Hair Dome & Stylized Tokyo Spikes
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.45 });
+        const hairDome = new THREE.Mesh(new THREE.SphereGeometry(0.57, 16, 16), hairMat);
+        hairDome.scale.set(1.05, 0.82, 1.03);
+        hairDome.position.set(-0.04, 0.22, 0);
+        headGroup.add(hairDome);
+
+        for (let b = -2; b <= 2; b++) {
+            const lock = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.38, 7), hairMat);
+            lock.rotation.z = Math.PI * 0.78;
+            lock.position.set(0.44, 0.34, b * 0.16);
+            headGroup.add(lock);
+        }
+    }
+
+    if (opts.crownColor) {
+        const crownMat = new THREE.MeshStandardMaterial({
+            color: opts.crownColor,
+            emissive: opts.crownColor,
+            emissiveIntensity: 0.5,
+            metalness: 0.85,
+            roughness: 0.15
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.08, 8, 18), crownMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, 0.62, 0);
+        headGroup.add(ring);
+
+        for (const hSide of [-1, 1]) {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.62, 8), crownMat);
+            horn.position.set(0.12, 0.88, hSide * 0.36);
+            headGroup.add(horn);
+        }
+    }
+
+    root.add(headGroup);
+
+    root.userData = {
+        pelvis,
+        leftLeg,
+        rightLeg,
+        torsoGroup,
+        leftArm,
+        rightArm,
+        headGroup,
+        weaponBarrel: rightArm.userData.weaponBarrel
+    };
+    return root;
+}
+
+// Build 1st-Person Articulated Right Arm + Weapon & Left Katana Blade Viewmodel
+function createFirstPersonViewmodel() {
+    const grp = new THREE.Group();
+    grp.position.set(0.65, -0.58, -1.2);
+
+    const sleeve = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.18, 0.95, 14),
+        new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.45 })
+    );
+    sleeve.rotation.x = Math.PI / 2;
+    sleeve.position.set(0.16, -0.2, 0.38);
+    grp.add(sleeve);
+
+    const glove = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 12, 12),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35 })
+    );
+    glove.position.set(0.1, -0.14, -0.14);
+    grp.add(glove);
+
+    const gunBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.28, 1.1),
+        new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.2 })
+    );
+    gunBody.position.set(0.02, 0.05, -0.5);
+    grp.add(gunBody);
+
+    const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x4ade80,
+        emissive: 0x22c55e,
+        emissiveIntensity: 0.85,
+        metalness: 0.5,
+        roughness: 0.15
+    });
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.95, 12), coreMat);
+    core.rotation.x = Math.PI / 2;
+    core.position.set(0.02, 0.17, -0.65);
+    grp.add(core);
+
+    const bladeMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.9,
+        metalness: 0.9,
+        roughness: 0.1
+    });
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.15, 2.25), bladeMat);
+    blade.position.set(-0.22, 0.12, -1.25);
+    grp.add(blade);
+
+    grp.userData = { coreMat, blade };
+    return grp;
+}
+
+// Multi-Joint Procedural Skeletal Animator (Runs on Ben, Villagers, Bullies, Mobs & Bosses)
+function animateCharacterRig(rig, walkCycle, speedMag, grounded, meleeTimer, recoilTimer, pitchAngle, isHostile = false, flashTimer = 0) {
+    if (!rig || !rig.userData) return;
+    const ud = rig.userData;
+    const nowSec = performance.now() * 0.001;
+    const breathe = Math.sin(nowSec * 2.6) * 0.035;
+    const isMoving = speedMag > 0.5;
+
+    if (!grounded) {
+        ud.leftLeg.rotation.z = 0.52;
+        ud.rightLeg.rotation.z = -0.32;
+        ud.leftLeg.userData.kneePivot.rotation.z = -0.92;
+        ud.rightLeg.userData.kneePivot.rotation.z = -0.72;
+    } else if (isMoving) {
+        const swing = Math.sin(walkCycle) * 0.76;
+        ud.leftLeg.rotation.z = swing;
+        ud.rightLeg.rotation.z = -swing;
+        ud.leftLeg.userData.kneePivot.rotation.z = -Math.max(0, -Math.cos(walkCycle)) * 1.02;
+        ud.rightLeg.userData.kneePivot.rotation.z = -Math.max(0, Math.cos(walkCycle)) * 1.02;
+    } else {
+        ud.leftLeg.rotation.z = 0.04;
+        ud.rightLeg.rotation.z = -0.04;
+        ud.leftLeg.userData.kneePivot.rotation.z = -0.05;
+        ud.rightLeg.userData.kneePivot.rotation.z = -0.05;
+    }
+
+    const strideBob = (isMoving && grounded) ? Math.abs(Math.sin(walkCycle)) * 0.15 : breathe;
+    ud.pelvis.position.y = 2.0 + strideBob * 0.65;
+    ud.torsoGroup.position.y = 3.0 + strideBob;
+    ud.torsoGroup.rotation.z = flashTimer > 0 ? 0.32 : (isMoving ? -0.12 : breathe * 0.4);
+
+    ud.headGroup.position.y = 4.5 + strideBob;
+    ud.headGroup.rotation.z = pitchAngle * 0.6;
+
+    const armSwing = isMoving ? Math.sin(walkCycle) * 0.65 : breathe;
+    ud.leftArm.rotation.z = -armSwing;
+    ud.leftArm.userData.elbowPivot.rotation.z = 0.32 + Math.max(0, -armSwing) * 0.45;
+
+    if (meleeTimer > 0) {
+        const phase = 1.0 - (meleeTimer / 0.22);
+        const arc = Math.sin(phase * Math.PI) * 1.9;
+        ud.rightArm.rotation.z = 1.4 - arc * 1.55;
+        ud.rightArm.rotation.x = -0.45 + arc * 0.85;
+        ud.rightArm.userData.elbowPivot.rotation.z = 0.2 + arc * 0.45;
+    } else {
+        const kick = recoilTimer > 0 ? (recoilTimer / 0.14) * 0.35 : 0;
+        ud.rightArm.rotation.z = (isHostile ? armSwing : 0.52 + pitchAngle * 0.72) + kick;
+        ud.rightArm.rotation.x = 0;
+        ud.rightArm.userData.elbowPivot.rotation.z = 0.3 + kick * 0.55;
+    }
+}
+
+function initThreeJS() {
+    createProceduralPBRTextures();
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#080d1a');
+    scene.fog = new THREE.FogExp2('#080d1a', 0.006);
+
+    camera = new THREE.PerspectiveCamera(70, W / Math.max(1, H), 0.15, 600);
+    scene.add(camera);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(W, H, false);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.88);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    sun.position.set(60, 140, 80);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    scene.add(sun);
+
+    benLight = new THREE.PointLight(0x38bdf8, 1.1, 35);
+    scene.add(benLight);
+
+    muzzleLight = new THREE.PointLight(0xfacc15, 0, 22);
+    scene.add(muzzleLight);
+
+    worldGroup = new THREE.Group();
+    dynamicGroup = new THREE.Group();
+    scene.add(worldGroup);
+    scene.add(dynamicGroup);
+
+    benRig = createCharacterRig({
+        skin: '#f1c27d',
+        torso: '#0284c7',
+        legs: '#1e293b',
+        hair: '#271c19',
+        hasWeapon: true
+    });
+    scene.add(benRig);
+
+    fpViewGroup = new THREE.Group();
+    camera.add(fpViewGroup);
+    fpArmRig = createFirstPersonViewmodel();
+    fpViewGroup.add(fpArmRig);
+
+    handleResize();
+}
+
+function handleResize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    hudCanvas.width = W;
+    hudCanvas.height = H;
+    if (camera && renderer) {
+        camera.aspect = W / Math.max(1, H);
+        camera.updateProjectionMatrix();
+        renderer.setSize(W, H, false);
+    }
+}
+window.addEventListener('resize', handleResize);
+document.addEventListener('fullscreenchange', handleResize);
+
+// Ensure iframe preview always captures keyboard focus
+function focusGameCanvas() {
+    window.focus();
+    if (container) container.focus();
+}
+
+// ============================================================================
+// 5. WORLD ENTITIES, DIALOGUE BUBBLES, ENTERABLE BUILDINGS & LEVEL BUILDERS
+// ============================================================================
+let worldBounds = { minX: 0, maxX: 160, minZ: -16, maxZ: 16 };
+let interactables = [];
+let buildings = [];
+let enemies = [];
+let playerBullets = [];
+let enemyBullets = [];
+let pickups = [];
+let particles = [];
+let sakuraPetals = [];
+let waveGates = [];
+let currentBoss = null;
+
+let activeDialogue = null; // { speaker, lines, index, onFinish }
+
+function startDialogue(speaker, lines, onFinish = null) {
+    activeDialogue = { speaker, lines, index: 0, onFinish };
+    renderDialogueBox();
+}
+
+function renderDialogueBox() {
+    const box = document.getElementById('bubbleOverlay');
+    if (!activeDialogue) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+    document.getElementById('bubbleSpeaker').textContent = activeDialogue.speaker;
+    document.getElementById('bubbleText').textContent = activeDialogue.lines[activeDialogue.index];
+}
+
+function advanceDialogue() {
+    if (!activeDialogue) return;
+    playSfx('coin');
+    activeDialogue.index++;
+    if (activeDialogue.index >= activeDialogue.lines.length) {
+        const cb = activeDialogue.onFinish;
+        activeDialogue = null;
+        renderDialogueBox();
+        if (cb) cb();
+    } else {
+        renderDialogueBox();
+    }
+    focusGameCanvas();
+}
+
+function clear3DWorld() {
+    while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+    while (dynamicGroup.children.length > 0) dynamicGroup.remove(dynamicGroup.children[0]);
+    interactables = [];
+    buildings = [];
+    enemies = [];
+    playerBullets = [];
+    enemyBullets = [];
+    pickups = [];
+    particles = [];
+    sakuraPetals = [];
+    waveGates = [];
+    currentBoss = null;
+    activeDialogue = null;
+    renderDialogueBox();
+}
+
+// -------------------- PROLOGUE SCENE 1: BEN'S TOKYO APARTMENT --------------------
+function buildPrologueTokyoHome() {
+    clear3DWorld();
+    gameState = 'PROLOGUE_HOUSE';
+    document.getElementById('menuOverlay').style.display = 'none';
+    document.getElementById('stageIndicator').textContent = "PROLOGUE 1: BEN'S TOKYO HOME";
+    document.getElementById('quickSceneSelect').value = 'house';
+
+    scene.background = new THREE.Color('#1e293b');
+    scene.fog = new THREE.FogExp2('#1e293b', 0.008);
+
+    worldBounds = { minX: -2, maxX: 46, minZ: -14, maxZ: 14 };
+    player.x = 4; player.y = 0; player.z = 0;
+    player.vx = 0; player.vy = 0; player.vz = 0;
+    camYaw = 0; camPitch = -0.05;
+
+    // Tatami Mat Floor
+    const tatami = pbrTatamiTex.clone();
+    tatami.needsUpdate = true;
+    tatami.repeat.set(10, 6);
+    const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(52, 1, 30),
+        new THREE.MeshStandardMaterial({ map: tatami, roughness: 0.55 })
+    );
+    floor.position.set(22, -0.5, 0);
+    floor.receiveShadow = true;
+    worldGroup.add(floor);
+
+    // Japanese Shoji & Wood Walls
+    const wallMat = makePBRSurfaceMat('#f8fafc', 8, 2, 0.5, 0.05);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(52, 14, 1), wallMat);
+    backWall.position.set(22, 7, -15);
+    worldGroup.add(backWall);
+
+    const frontWall = new THREE.Mesh(new THREE.BoxGeometry(52, 14, 1), wallMat);
+    frontWall.position.set(22, 7, 15);
+    worldGroup.add(frontWall);
+
+    // Ben's Futon Bed
+    const futon = new THREE.Mesh(new THREE.BoxGeometry(7, 0.6, 5), new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.6 }));
+    futon.position.set(4, 0.3, -8);
+    worldGroup.add(futon);
+
+    // Kitchen Counter & Stove (Mom stands facing the stove -X/away so her face is never seen)
+    const stove = new THREE.Mesh(new THREE.BoxGeometry(5, 3.2, 8), makePBRSurfaceMat('#334155', 2, 2, 0.3, 0.5));
+    stove.position.set(20, 1.6, -11);
+    worldGroup.add(stove);
+
+    const momRig = createCharacterRig({
+        skin: '#f1c27d',
+        torso: '#ec4899',
+        legs: '#1e293b',
+        backTurnedMom: true
+    });
+    momRig.position.set(20, 0, -8.2);
+    // Rotated to face -Z into the kitchen stove so her face is completely unseen
+    momRig.rotation.y = Math.PI / 2;
+    worldGroup.add(momRig);
+
+    // Dining Table & 3D Sunny-Side-Up Eggs Plate
+    const table = new THREE.Mesh(new THREE.BoxGeometry(6, 2.4, 6), makePBRSurfaceMat('#78350f', 2, 2, 0.4, 0.1));
+    table.position.set(22, 1.2, 0);
+    worldGroup.add(table);
+
+    const eggGroup = new THREE.Group();
+    eggGroup.position.set(22, 2.5, 0);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.2, 0.18, 18), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 }));
+    eggGroup.add(plate);
+    for (const ez of [-0.45, 0.45]) {
+        const white = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.12, 14), new THREE.MeshStandardMaterial({ color: '#fefce8' }));
+        white.position.set(0, 0.12, ez);
+        eggGroup.add(white);
+        const yolk = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.2 }));
+        yolk.scale.set(1, 0.6, 1);
+        yolk.position.set(0, 0.2, ez);
+        eggGroup.add(yolk);
+    }
+    worldGroup.add(eggGroup);
+
+    interactables.push({
+        x: 22, z: 0, radius: 7.5,
+        label: "🍳 Press [E] to Talk to Mom & Eat Sunny-Side-Up Eggs",
+        onInteract: () => {
+            startDialogue("BEN'S MOM (AT STOVE)", [
+                "Good morning, Ben! I fried fresh sunny-side-up eggs for you before you walk to school.",
+                "BEN LEE: Thanks, Mom! (*Chomp* — Delicious! Restored & Overhealed to 125 HP!)",
+                "MOM: Hurry out the front door to Sakura Street so you aren't late for first period!"
+            ], () => {
+                player.ateEggs = true;
+                player.maxHp = 125;
+                player.hp = 125;
+                eggGroup.visible = false;
+                playSfx('heal');
+                addStyle(100, '+MOM\'S BREAKFAST EGGS', '#4ade80');
+            });
+        }
+    });
+
+    // Front Genkan Door to Sakura Street
+    const door = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 8, 6),
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.45 })
+    );
+    door.position.set(44, 4, 0);
+    worldGroup.add(door);
+
+    interactables.push({
+        x: 42, z: 0, radius: 7.5,
+        label: "🚪 Press [E] to Step Outside onto Sakura Street",
+        onInteract: () => {
+            if (!player.ateEggs) {
+                startDialogue("MOM (AT STOVE)", [
+                    "Ben! Don't leave on an empty stomach—eat the eggs on the dining table first!"
+                ]);
+                return;
+            }
+            buildPrologueSakuraStreet();
+        }
+    });
+
+    startDialogue("MOM (COOKING AT THE STOVE)", [
+        "Wake up, Ben! Your sunny-side-up eggs are hot on the dining table.",
+        "Walk over to the table with [W, A, S, D] and press [E] (or click the prompt button) to eat breakfast before heading out the front door!"
+    ]);
+    focusGameCanvas();
+}
+
+// -------------------- PROLOGUE SCENE 2: SAKURA STREET & THE BULLIES --------------------
+function buildPrologueSakuraStreet() {
+    clear3DWorld();
+    gameState = 'PROLOGUE_STREET';
+    document.getElementById('menuOverlay').style.display = 'none';
+    document.getElementById('stageIndicator').textContent = "PROLOGUE 2: TOKYO SAKURA STREET";
+    document.getElementById('quickSceneSelect').value = 'street';
+
+    scene.background = new THREE.Color('#38bdf8');
+    scene.fog = new THREE.FogExp2('#bae6fd', 0.0045);
+
+    worldBounds = { minX: -2, maxX: 90, minZ: -16, maxZ: 16 };
+    player.x = 4; player.y = 0; player.z = 0;
+    player.vx = 0; player.vy = 0; player.vz = 0;
+    camYaw = 0; camPitch = -0.05;
+
+    // Tokyo Asphalt Road
+    const road = new THREE.Mesh(
+        new THREE.BoxGeometry(105, 1, 36),
+        makePBRSurfaceMat('#334155', 18, 6, 0.6, 0.1)
+    );
+    road.position.set(46, -0.5, 0);
+    road.receiveShadow = true;
+    worldGroup.add(road);
+
+    // Sakura Cherry Blossom Trees & Vending Machines along the sidewalk
+    for (let tx = 14; tx <= 78; tx += 16) {
+        for (const tz of [-13, 13]) {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 7, 10), makePBRSurfaceMat('#5c4033', 1, 2));
+            trunk.position.set(tx, 3.5, tz);
+            worldGroup.add(trunk);
+
+            const blossom = new THREE.Mesh(
+                new THREE.SphereGeometry(4.2, 14, 14),
+                new THREE.MeshStandardMaterial({ color: '#f472b6', emissive: '#db2777', emissiveIntensity: 0.18, roughness: 0.6 })
+            );
+            blossom.position.set(tx, 8.5, tz);
+            worldGroup.add(blossom);
+        }
+
+        // Tokyo Drink Vending Machine
+        const vm = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 6.2, 2.2),
+            new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#38bdf8', emissiveIntensity: 0.35 })
+        );
+        vm.position.set(tx + 7, 3.1, -13.5);
+        worldGroup.add(vm);
+    }
+
+    // Falling 3D Pink Sakura Petals
+    for (let i = 0; i < 65; i++) {
+        const petal = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, 0.08, 0.35),
+            new THREE.MeshBasicMaterial({ color: '#fbcfe8' })
+        );
+        petal.position.set(Math.random() * 88, 2 + Math.random() * 16, (Math.random() - 0.5) * 28);
+        worldGroup.add(petal);
+        sakuraPetals.push(petal);
+    }
+
+    // Open Maintenance Manhole at x = 68
+    const manholeRim = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.45, 10, 24),
+        makePBRSurfaceMat('#64748b', 2, 2, 0.3, 0.8)
+    );
+    manholeRim.rotation.x = Math.PI / 2;
+    manholeRim.position.set(68, 0.15, 0);
+    worldGroup.add(manholeRim);
+
+    const manholeVoid = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.0, 3.0, 0.3, 20),
+        new THREE.MeshBasicMaterial({ color: '#020617' })
+    );
+    manholeVoid.position.set(68, 0.05, 0);
+    worldGroup.add(manholeVoid);
+
+    // 3 School Bullies (Daiki, Ryo, Kenji) standing around the open manhole
+    const bullyConfigs = [
+        { name: "Daiki", x: 63, z: 0,    torso: '#991b1b', hair: '#facc15' },
+        { name: "Ryo",   x: 64, z: -3.5, torso: '#1e293b', hair: '#ef4444' },
+        { name: "Kenji", x: 64, z: 3.5,  torso: '#3f3f46', hair: '#a855f7' }
+    ];
+    bullyConfigs.forEach(b => {
+        const bRig = createCharacterRig({
+            skin: '#f1c27d',
+            torso: b.torso,
+            legs: '#0f172a',
+            hair: b.hair,
+            isHostile: true
+        });
+        bRig.position.set(b.x, 0, b.z);
+        bRig.rotation.y = Math.PI; // Facing toward Ben (-X)
+        worldGroup.add(bRig);
+    });
+
+    interactables.push({
+        x: 63, z: 0, radius: 10,
+        autoTrigger: true,
+        label: "💢 Press [E] to Confront the School Bullies",
+        onInteract: () => {
+            startDialogue("DAIKI & THE SCHOOL BULLIES", [
+                "DAIKI: Well, well! Look who's walking down Sakura Street—it's Ben Lee!",
+                "RYO: Hey Ben, the city workers left this deep sewer manhole wide open!",
+                "KENJI: Let's see if you can swim down in the Tokyo Sewers! SHOVE HIM IN!",
+                "BEN LEE: Whoa—wait!! AAAAAHHHHH!!"
+            ], () => {
+                triggerManholeFallCutscene();
+            });
+        }
+    });
+
+    focusGameCanvas();
+}
+
+function triggerManholeFallCutscene() {
+    gameState = 'FALL_CUTSCENE';
+    player.x = 68; player.z = 0; player.vy = -18;
+    playSfx('hit');
+    setTimeout(() => {
+        loadSewerLevel(0);
+    }, 1500);
+}
+
+// -------------------- 24 SEWER SECTORS: ENTERABLE VILLAGE + WAVE ARENAS + BOSSES --------------------
+function createEnterableVillageBuilding(x, z, width, depth, height, wallColor, signText, signColor) {
+    const bGroup = new THREE.Group();
+    bGroup.position.set(x, 0, z);
+
+    const wMat = makePBRSurfaceMat(wallColor, 4, 2, 0.45, 0.25);
+
+    // Back wall, Left wall, Right wall (Front wall facing Z=0 corridor has an open doorway!)
+    const backZ = z < 0 ? -depth / 2 : depth / 2;
+    const frontZ = z < 0 ? depth / 2 : -depth / 2;
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.8), wMat);
+    backWall.position.set(0, height / 2, backZ);
+    bGroup.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, height, depth), wMat);
+    leftWall.position.set(-width / 2, height / 2, 0);
+    bGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, height, depth), wMat);
+    rightWall.position.set(width / 2, height / 2, 0);
+    bGroup.add(rightWall);
+
+    // Front Doorway Pillars leaving a wide walk-in entrance in the middle
+    const pillarW = (width - 5.5) / 2;
+    const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(pillarW, height, 0.8), wMat);
+    frontLeft.position.set(-width / 2 + pillarW / 2, height / 2, frontZ);
+    bGroup.add(frontLeft);
+
+    const frontRight = new THREE.Mesh(new THREE.BoxGeometry(pillarW, height, 0.8), wMat);
+    frontRight.position.set(width / 2 - pillarW / 2, height / 2, frontZ);
+    bGroup.add(frontRight);
+
+    // Roof (Fades translucent automatically when Ben walks inside!)
+    const roofMat = new THREE.MeshStandardMaterial({
+        color: signColor,
+        roughness: 0.35,
+        metalness: 0.3,
+        transparent: true,
+        opacity: 0.96
+    });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 0.7, depth + 0.8), roofMat);
+    roof.position.set(0, height + 0.35, 0);
+    bGroup.add(roof);
+
+    // Interior Warm Point Light & Workbench Prop
+    const interiorLight = new THREE.PointLight(signColor, 1.2, 18);
+    interiorLight.position.set(0, height - 1.5, 0);
+    bGroup.add(interiorLight);
+
+    const counter = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.55, 2.2, 2.2),
+        makePBRSurfaceMat('#334155', 2, 1, 0.3, 0.6)
+    );
+    counter.position.set(0, 1.1, backZ * 0.55);
+    bGroup.add(counter);
+
+    worldGroup.add(bGroup);
+
+    buildings.push({
+        name: signText,
+        minX: x - width / 2,
+        maxX: x + width / 2,
+        minZ: z - depth / 2,
+        maxZ: z + depth / 2,
+        roofMat
+    });
+}
+
+function loadSewerLevel(idx) {
+    currentLevelIdx = Math.max(0, Math.min(23, idx));
+    const lvl = LEVELS[currentLevelIdx];
+    clear3DWorld();
+
+    gameState = 'PLAYING';
+    document.getElementById('menuOverlay').style.display = 'none';
+    document.getElementById('stageIndicator').textContent = lvl.title;
+    document.getElementById('quickSceneSelect').value = String(currentLevelIdx);
+
+    scene.background = new THREE.Color(lvl.theme.fog);
+    scene.fog = new THREE.FogExp2(lvl.theme.fog, 0.0052);
+
+    const totalLen = 225;
+    worldBounds = { minX: 0, maxX: totalLen, minZ: -20, maxZ: 20 };
+
+    player.x = 8; player.y = 0; player.z = 0;
+    player.vx = 0; player.vy = 0; player.vz = 0;
+    camYaw = 0; camPitch = -0.06;
+
+    // 1. Main Sewer Walkway & Flanking Toxic Canals
+    const walkway = new THREE.Mesh(
+        new THREE.BoxGeometry(totalLen + 20, 1.2, 44),
+        makePBRSurfaceMat(lvl.theme.floor, 45, 10, 0.38, 0.25)
+    );
+    walkway.position.set(totalLen / 2, -0.6, 0);
+    walkway.receiveShadow = true;
+    worldGroup.add(walkway);
+
+    // Glowing Bio-Sludge Side Trenches
+    const waterMat = new THREE.MeshStandardMaterial({
+        color: lvl.theme.water,
+        emissive: lvl.theme.water,
+        emissiveIntensity: 0.45,
+        roughness: 0.15,
+        metalness: 0.3
+    });
+    for (const wz of [-24, 24]) {
+        const canal = new THREE.Mesh(new THREE.BoxGeometry(totalLen + 20, 0.9, 6), waterMat);
+        canal.position.set(totalLen / 2, -0.3, wz);
+        worldGroup.add(canal);
+    }
+
+    // Industrial Sewer Tunnel Walls & Overhead Arch Ribs
+    const wallMat = makePBRSurfaceMat(lvl.theme.wall, 36, 4, 0.48, 0.3);
+    for (const sideZ of [-27, 27]) {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(totalLen + 20, 22, 2), wallMat);
+        wall.position.set(totalLen / 2, 11, sideZ);
+        worldGroup.add(wall);
+    }
+
+    for (let rx = 15; rx < totalLen; rx += 25) {
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 54), makePBRSurfaceMat('#0f172a', 2, 8, 0.3, 0.7));
+        arch.position.set(rx, 21, 0);
+        worldGroup.add(arch);
+    }
+
+    // 2. ZONE A (x = 8 to 58): UNDERGROUND SEWER VILLAGE WITH 3 ENTERABLE 3D BUILDINGS
+    // Building 1: Working Job Station (Walk inside and press E to work and earn Sewage Springs!)
+    createEnterableVillageBuilding(24, -12, 13, 11, 8.5, '#1e293b', lvl.npc.job, '#38bdf8');
+
+    // Job NPC inside Building 1
+    const workerRig = createCharacterRig({
+        skin: '#f1c27d',
+        torso: '#f59e0b',
+        legs: '#1e293b',
+        hair: '#451a03'
+    });
+    workerRig.position.set(24, 0, -13.5);
+    workerRig.rotation.y = -Math.PI / 2;
+    worldGroup.add(workerRig);
+
+    interactables.push({
+        x: 24, z: -11.5, radius: 6.5,
+        label: `🔧 Press [E] to Work Job: ${lvl.npc.job} (+${lvl.npc.pay} 🌀 Sewage Springs)`,
+        onInteract: () => {
+            sewageSprings += lvl.npc.pay;
+            updateSpringHUD();
+            playSfx('coin');
+            addStyle(60, `+JOB SHIFT (${lvl.npc.job.toUpperCase()})`, '#fde047');
+            spawnParticles(24, 3, -11.5, '#fde047', 16);
+            startDialogue(lvl.npc.name.toUpperCase(), [
+                `Great work in the ${lvl.npc.job}, Ben! Here is your pay: +${lvl.npc.pay} 🌀 Sewage Springs!`,
+                `You now have ${sewageSprings} 🌀 Sewage Springs. Visit the Armory Shop building across the street (or press [B]) to buy weapons and coils!`
+            ]);
+        }
+    });
+
+    // Building 2: Village Mentor Safehouse (Free Weapon Unlocks & Lore)
+    createEnterableVillageBuilding(24, 12, 13, 11, 8.5, '#1e293b', `${lvl.npc.name}'s Safehouse`, '#4ade80');
+    const mentorRig = createCharacterRig({
+        skin: '#f1c27d',
+        torso: '#10b981',
+        legs: '#0f172a',
+        hair: '#e2e8f0',
+        hasWeapon: true
+    });
+    mentorRig.position.set(24, 0, 13.5);
+    mentorRig.rotation.y = Math.PI / 2;
+    worldGroup.add(mentorRig);
+
+    interactables.push({
+        x: 24, z: 11.5, radius: 6.5,
+        label: `💬 Press [E] to Talk to ${lvl.npc.name} (Village Mentor)`,
+        onInteract: () => {
+            if (lvl.npc.giftGun !== null && !WEAPONS[lvl.npc.giftGun].unlocked) {
+                WEAPONS[lvl.npc.giftGun].unlocked = true;
+                player.currentGun = lvl.npc.giftGun;
+                renderHotbar();
+                playSfx('parry');
+                addStyle(120, `+UNLOCKED ${WEAPONS[lvl.npc.giftGun].name.toUpperCase()}`, '#38bdf8');
+            }
+            startDialogue(lvl.npc.name.toUpperCase(), [
+                lvl.npc.line,
+                "Remember: Press [9] anytime to switch between looking through your own eyes (1st-Person) or Over-the-Shoulder (3rd-Person), and Right-Click or press [F] with your Katana to +PARRY enemy energy orbs!"
+            ]);
+        }
+    });
+
+    // Building 3: Spring Gear & Cyber-Armory Shop
+    createEnterableVillageBuilding(44, -12, 13, 11, 8.5, '#1e293b', "Spring Gear Armory Shop", '#f59e0b');
+    const merchantRig = createCharacterRig({
+        skin: '#f1c27d',
+        torso: '#9333ea',
+        legs: '#1e1b4b',
+        hair: '#facc15'
+    });
+    merchantRig.position.set(44, 0, -13.5);
+    merchantRig.rotation.y = -Math.PI / 2;
+    worldGroup.add(merchantRig);
+
+    interactables.push({
+        x: 44, z: -11.5, radius: 6.5,
+        label: "🛒 Press [E] to Open the Sewage Springs Armory & Coil Shop",
+        onInteract: () => openShopModal()
+    });
+
+    // 3. ZONE B & C (x = 70 to 195): WAVE COMBAT ARENAS & COLOSSAL BOSS
+    const unlockedMobTier = Math.min(MOB_TYPES.length, 2 + Math.floor(currentLevelIdx / 2));
+
+    for (let w = 0; w < lvl.waves; w++) {
+        const arenaX = 82 + w * 42;
+        const gateMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 14, 40),
+            new THREE.MeshStandardMaterial({
+                color: '#ef4444',
+                emissive: '#dc2626',
+                emissiveIntensity: 0.5,
+                transparent: true,
+                opacity: 0.55
+            })
+        );
+        gateMesh.position.set(arenaX + 18, 7, 0);
+        worldGroup.add(gateMesh);
+
+        waveGates.push({
+            waveIndex: w + 1,
+            triggerX: arenaX - 14,
+            gateX: arenaX + 18,
+            spawned: false,
+            cleared: false,
+            mesh: gateMesh,
+            mobTier: unlockedMobTier
+        });
+    }
+
+    // 4. Exit Ladder / Next Sector Portal at x = 212
+    const exitGate = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.2, 12, 20),
+        new THREE.MeshStandardMaterial({
+            color: '#22d3ee',
+            emissive: '#06b6d4',
+            emissiveIntensity: 0.75,
+            transparent: true,
+            opacity: 0.75
+        })
+    );
+    exitGate.position.set(212, 6, 0);
+    worldGroup.add(exitGate);
+
+    interactables.push({
+        x: 212, z: 0, radius: 8.5,
+        label: currentLevelIdx === 23
+            ? "🏆 Press [E] to Climb the Final Ladder to Tokyo Surface!"
+            : `🚪 Press [E] to Advance to Sector ${currentLevelIdx + 2}`,
+        onInteract: () => {
+            if (enemies.length > 0) {
+                startDialogue("SECTOR LOCKDOWN", [
+                    `Defeat the remaining ${enemies.length} hostile mutant(s) in this sector to unlock the floodgate!`
+                ]);
+                return;
+            }
+            sewageSprings += 50;
+            updateSpringHUD();
+            playSfx('parry');
+            if (currentLevelIdx < 23) {
+                loadSewerLevel(currentLevelIdx + 1);
+            } else {
+                startDialogue("VICTORY: TOKYO SURFACE REACHED!", [
+                    "CONGRATULATIONS! Ben Lee conquered all 24 Tokyo Sewer Sectors and defeated all 12 Colossal Bosses!",
+                    "He climbs out of the manhole right in front of his school with his HF Plasma Katana gleaming. Daiki and the bullies run away in terror!"
+                ]);
+            }
+        }
+    });
+
+    focusGameCanvas();
+}
+
+function spawnWaveMobs(gate) {
+    gate.spawned = true;
+    const lvl = LEVELS[currentLevelIdx];
+    const isBossWave = (gate.waveIndex === lvl.waves && lvl.boss !== null);
+
+    const count = isBossWave ? 3 : 4 + (gate.waveIndex % 2);
+    for (let i = 0; i < count; i++) {
+        const mobDef = MOB_TYPES[(i + currentLevelIdx) % gate.mobTier];
+        const ex = gate.triggerX + 14 + Math.random() * 14;
+        const ez = (Math.random() - 0.5) * 26;
+        spawnEnemy(mobDef, ex, ez, false);
+    }
+
+    if (isBossWave) {
+        const b = lvl.boss;
+        const bossRig = createCharacterRig({
+            skin: '#e2e8f0',
+            torso: b.torso,
+            legs: '#0f172a',
+            crownColor: b.crown,
+            scale: b.scale,
+            isHostile: true,
+            hasWeapon: true
+        });
+        const bx = gate.gateX - 5;
+        bossRig.position.set(bx, 0, 0);
+        bossRig.rotation.y = Math.PI;
+        dynamicGroup.add(bossRig);
+
+        const bossObj = {
+            name: b.name,
+            x: bx, y: 0, z: 0,
+            vx: 0, vz: 0,
+            hp: b.hp, maxHp: b.hp,
+            dmg: b.dmg,
+            scale: b.scale,
+            radius: 3.4,
+            mode: 'boss',
+            isBoss: true,
+            unlockText: b.unlock,
+            attackTimer: 1.5,
+            walkCycle: 0,
+            freezeTimer: 0,
+            flashTimer: 0,
+            mesh: bossRig
+        };
+        enemies.push(bossObj);
+        currentBoss = bossObj;
+
+        startDialogue(`⚠️ BOSS CHALLENGE: ${b.name}`, [b.taunt]);
+    }
+}
+
+function spawnEnemy(mobDef, x, z, isBoss = false) {
+    const rig = createCharacterRig({
+        skin: mobDef.skin,
+        torso: mobDef.torso,
+        legs: mobDef.limbs,
+        scale: mobDef.scale,
+        isHostile: true,
+        hasWeapon: mobDef.mode === 'ranged'
+    });
+    const yPos = mobDef.mode === 'fly' ? 4.5 : 0;
+    rig.position.set(x, yPos, z);
+    rig.rotation.y = Math.PI;
+    dynamicGroup.add(rig);
+
+    enemies.push({
+        name: mobDef.name,
+        x, y: yPos, z,
+        vx: 0, vz: 0,
+        hp: mobDef.hp + currentLevelIdx * 7,
+        maxHp: mobDef.hp + currentLevelIdx * 7,
+        dmg: mobDef.dmg,
+        scale: mobDef.scale,
+        radius: 1.7 * mobDef.scale,
+        mode: mobDef.mode,
+        isBoss: false,
+        attackTimer: 0.9 + Math.random() * 1.2,
+        walkCycle: Math.random() * 6,
+        freezeTimer: 0,
+        flashTimer: 0,
+        mesh: rig
+    });
+}
+
+// ============================================================================
+// 6. COMBAT, WEAPON FIRING, KATANA +PARRY & BIO-CUBE / SPRING DROPS
+// ============================================================================
+function getAimVector() {
+    const pitch = Math.max(-1.15, Math.min(1.15, camPitch));
+    const dx = Math.cos(camYaw) * Math.cos(pitch);
+    const dy = Math.sin(pitch);
+    const dz = Math.sin(camYaw) * Math.cos(pitch);
+    return { x: dx, y: dy, z: dz };
+}
+
+function fireEquippedWeapon() {
+    if (player.shootCooldown > 0 || activeDialogue) return;
+    const gun = WEAPONS[player.currentGun];
+    if (!gun || !gun.unlocked) return;
+
+    player.shootCooldown = gun.cooldown;
+    player.recoilTimer = 0.14;
+
+    if (gun.id === 0) {
+        performKatanaSlash();
+        return;
+    }
+
+    const aim = getAimVector();
+    const spawnX = player.x + aim.x * 1.8;
+    const spawnY = player.y + 3.6 + aim.y * 1.2;
+    const spawnZ = player.z + aim.z * 1.8;
+
+    if (gun.id === 1) {
+        // Sewer Pulse Blaster
+        playSfx('shoot');
+        spawnPlayerProjectile(spawnX, spawnY, spawnZ, aim.x * 68, aim.y * 68, aim.z * 68, 26 * player.dmgMult, '#4ade80', 0.34, 'normal');
+    } else if (gun.id === 2) {
+        // Prism Scattergun (7 pellets)
+        playSfx('shoot');
+        screenShake = 0.25;
+        for (let i = 0; i < 7; i++) {
+            const sx = aim.x + (Math.random() - 0.5) * 0.22;
+            const sy = aim.y + (Math.random() - 0.5) * 0.16;
+            const sz = aim.z + (Math.random() - 0.5) * 0.22;
+            spawnPlayerProjectile(spawnX, spawnY, spawnZ, sx * 62, sy * 62, sz * 62, 16 * player.dmgMult, '#fb923c', 0.26, 'normal');
+        }
+    } else if (gun.id === 3) {
+        // Magnetic Grapple Hook (Pulls Ben forward & vacuums all Sewage Springs/Bio-Cubes)
+        playSfx('dash');
+        player.vx = aim.x * 46;
+        player.vy = Math.max(7, aim.y * 28);
+        player.vz = aim.z * 46;
+        pickups.forEach(p => { p.magnetized = true; });
+        spawnPlayerProjectile(spawnX, spawnY, spawnZ, aim.x * 75, aim.y * 75, aim.z * 75, 32 * player.dmgMult, '#10b981', 0.4, 'normal');
+        addStyle(35, '+GRAPPLE HOOK', '#10b981');
+    } else if (gun.id === 4) {
+        // Pipe-Bomb Launcher
+        playSfx('shoot');
+        spawnPlayerProjectile(spawnX, spawnY, spawnZ, aim.x * 46, aim.y * 46 + 9, aim.z * 46, 72 * player.dmgMult, '#ef4444', 0.55, 'explosive');
+    } else if (gun.id === 5) {
+        // Ricochet Shuriken Driver
+        playSfx('slash');
+        for (const spread of [-0.1, 0, 0.1]) {
+            const yaw = camYaw + spread;
+            spawnPlayerProjectile(spawnX, spawnY, spawnZ, Math.cos(yaw) * 66, aim.y * 66, Math.sin(yaw) * 66, 24 * player.dmgMult, '#2dd4bf', 0.35, 'bounce');
+        }
+    } else if (gun.id === 6) {
+        // Cryo-Sludge Freeze Ray
+        playSfx('shoot');
+        spawnPlayerProjectile(spawnX, spawnY, spawnZ, aim.x * 58, aim.y * 58, aim.z * 58, 17 * player.dmgMult, '#38bdf8', 0.38, 'freeze');
+    } else if (gun.id === 7) {
+        // Hyper-Railcannon
+        playSfx('rail');
+        screenShake = 0.45;
+        spawnPlayerProjectile(spawnX, spawnY, spawnZ, aim.x * 115, aim.y * 115, aim.z * 115, 145 * player.dmgMult, '#f43f5e', 0.65, 'pierce');
+        addStyle(50, '+HYPER RAILSHOT', '#f43f5e');
+    }
+}
+
+function spawnPlayerProjectile(x, y, z, vx, vy, vz, dmg, colorHex, radius, kind) {
+    const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 10, 10),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+    );
+    mesh.position.set(x, y, z);
+    dynamicGroup.add(mesh);
+    playerBullets.push({ x, y, z, vx, vy, vz, dmg, radius, kind, life: 2.2, bounces: 2, mesh });
+}
+
+function performKatanaSlash() {
+    if (player.meleeTimer > 0) return;
+    player.meleeTimer = 0.22;
+    playSfx('slash');
+
+    const aim = getAimVector();
+    const slashX = player.x + aim.x * 4.2;
+    const slashZ = player.z + aim.z * 4.2;
+
+    // 1. Check Ultrakill +PARRY on incoming Enemy Projectiles!
+    let parried = false;
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const eb = enemyBullets[i];
+        const dist = Math.hypot(eb.x - slashX, eb.z - slashZ);
+        if (dist < 7.0) {
+            parried = true;
+            dynamicGroup.remove(eb.mesh);
+            enemyBullets.splice(i, 1);
+
+            // Reflect back as a supercharged +PARRY beam
+            spawnPlayerProjectile(eb.x, eb.y, eb.z, aim.x * 90, aim.y * 90, aim.z * 90, 130 * player.dmgMult, '#fde047', 0.7, 'explosive');
+        }
+    }
+    if (parried) {
+        playSfx('parry');
+        screenShake = 0.45;
+        player.hp = Math.min(player.maxHp, player.hp + 25);
+        addStyle(250, '+PARRY!', '#fde047');
+    }
+
+    // 2. Direct Katana Cleave Damage to Nearby Enemies
+    enemies.forEach(e => {
+        const dist = Math.hypot(e.x - slashX, e.z - slashZ);
+        if (dist < e.radius + 5.2) {
+            damageEnemy(e, 55 * player.dmgMult, '+KATANA CLEAVE');
+        }
+    });
+}
+
+function damageEnemy(e, amount, styleTag = null) {
+    e.hp -= amount;
+    e.flashTimer = 0.14;
+    playSfx('hit');
+    spawnParticles(e.x, e.y + 2.8, e.z, '#38bdf8', 5);
+
+    if (e.hp <= 0) {
+        const idx = enemies.indexOf(e);
+        if (idx !== -1) {
+            dynamicGroup.remove(e.mesh);
+            enemies.splice(idx, 1);
+        }
+        if (styleTag) addStyle(80, styleTag, '#38bdf8');
+        else if (!player.grounded) addStyle(110, '+AIRSHOT KILL', '#c084fc');
+        else addStyle(60, '+KILL', '#4ade80');
+
+        spawnParticles(e.x, e.y + 2.5, e.z, '#4ade80', 16);
+
+        // Drop Healing Green Bio-Orbs & Golden Sewage Springs
+        const count = e.isBoss ? 12 : 3;
+        for (let i = 0; i < count; i++) {
+            spawnPickup(e.x + (Math.random() - 0.5) * 3, e.z + (Math.random() - 0.5) * 3, i % 2 === 0 ? 'heal' : 'spring');
+        }
+
+        if (e.isBoss) {
+            currentBoss = null;
+            sewageSprings += 120;
+            updateSpringHUD();
+            addStyle(500, `+BOSS EXECUTION (${e.name})`, '#fde047');
+            startDialogue("🏆 COLOSSAL BOSS DEFEATED!", [
+                `${e.name} has collapsed! Earned +120 🌀 Sewage Springs!`,
+                `NEW MONSTER BREED UNLOCKED FOR UPCOMING SECTORS: ${e.unlockText}!`
+            ]);
+        }
+    }
+}
+
+function spawnPickup(x, z, type) {
+    const isHeal = type === 'heal';
+    const mesh = isHeal
+        ? new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshStandardMaterial({ color: '#4ade80', emissive: '#22c55e', emissiveIntensity: 0.8 }))
+        : new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.15, 8, 16), new THREE.MeshStandardMaterial({ color: '#fde047', emissive: '#f59e0b', emissiveIntensity: 0.8, metalness: 0.8, roughness: 0.2 }));
+    mesh.position.set(x, 1.1, z);
+    dynamicGroup.add(mesh);
+    pickups.push({ x, y: 1.1, z, type, magnetized: false, mesh });
+}
+
+function spawnParticles(x, y, z, colorHex, count = 10) {
+    for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, 0.32, 0.32),
+            new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        m.position.set(x, y, z);
+        dynamicGroup.add(m);
+        particles.push({
+            x, y, z,
+            vx: (Math.random() - 0.5) * 18,
+            vy: 4 + Math.random() * 14,
+            vz: (Math.random() - 0.5) * 18,
+            life: 0.45 + Math.random() * 0.35,
+            mesh: m
+        });
+    }
+}
+
+// ============================================================================
+// 7. MAIN UPDATE LOOP (MOVEMENT, BUILDINGS, WAVES, AI, PROJECTILES)
+// ============================================================================
+let nearestInteractable = null;
+
+function updateGame(dt) {
+    if (gameState === 'MENU') return;
+
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 1.8);
+    if (player.shootCooldown > 0) player.shootCooldown -= dt;
+    if (player.meleeTimer > 0) player.meleeTimer -= dt;
+    if (player.recoilTimer > 0) player.recoilTimer -= dt;
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (player.dashTimer > 0) player.dashTimer -= dt;
+    if (player.dashes < 3) player.dashes = Math.min(3, player.dashes + dt * 0.85 * player.speedMult);
+
+    if (player.regenRate > 0 && gameState === 'PLAYING' && player.hp > 0) {
+        player.hp = Math.min(player.maxHp, player.hp + player.regenRate * dt);
+    }
+
+    if (muzzleLight) {
+        muzzleLight.intensity = player.recoilTimer > 0 ? (player.recoilTimer / 0.14) * 3.5 : 0;
+        muzzleLight.position.set(player.x + Math.cos(camYaw) * 2, player.y + 3.6, player.z + Math.sin(camYaw) * 2);
+    }
+
+    // Cutscene of Ben falling down the Sakura Street manhole
+    if (gameState === 'FALL_CUTSCENE') {
+        player.y += player.vy * dt;
+        player.vy -= 25 * dt;
+        return;
+    }
+
+    // Animate falling Sakura Petals in Prologue Scene 2
+    sakuraPetals.forEach(p => {
+        p.position.y -= 2.4 * dt;
+        p.position.x += Math.sin(performance.now() * 0.002 + p.position.z) * 1.5 * dt;
+        p.rotation.x += 2 * dt;
+        p.rotation.y += 2 * dt;
+        if (p.position.y < 0.2) p.position.y = 16;
+    });
+
+    // Keyboard Look Backup (Arrow keys or Q/E) + Edge-of-screen smooth turning
+    if (keys['ArrowLeft'] || keys['KeyQ']) camYaw -= 2.2 * dt;
+    if (keys['ArrowRight'] || keys['KeyE_Look']) camYaw += 2.2 * dt;
+    if (keys['ArrowUp']) camPitch = Math.min(1.15, camPitch + 1.6 * dt);
+    if (keys['ArrowDown']) camPitch = Math.max(-1.15, camPitch - 1.6 * dt);
+
+    if (!activeDialogue) {
+        // 3D WASD Movement relative to Camera Yaw
+        const fx = Math.cos(camYaw);
+        const fz = Math.sin(camYaw);
+        const rx = -Math.sin(camYaw);
+        const rz = Math.cos(camYaw);
+
+        let moveF = 0;
+        let moveR = 0;
+        if (keys['KeyW']) moveF += 1;
+        if (keys['KeyS']) moveF -= 1;
+        if (keys['KeyD']) moveR += 1;
+        if (keys['KeyA']) moveR -= 1;
+
+        const len = Math.hypot(moveF, moveR);
+        if (len > 0) {
+            moveF /= len;
+            moveR /= len;
+        }
+
+        const speed = (player.dashTimer > 0 ? 52 : 22) * player.speedMult;
+        player.vx = (fx * moveF + rx * moveR) * speed;
+        player.vz = (fz * moveF + rz * moveR) * speed;
+
+        if (len > 0) {
+            player.walkCycle += dt * 13 * player.speedMult;
+            player.facingYaw = Math.atan2(player.vz, player.vx);
+        }
+
+        if (gameState === 'PLAYING' && mouse.leftDown) {
+            fireEquippedWeapon();
+        }
+    } else {
+        player.vx = 0;
+        player.vz = 0;
+    }
+
+    // Apply Horizontal & Vertical Physics
+    player.x = Math.max(worldBounds.minX, Math.min(worldBounds.maxX, player.x + player.vx * dt));
+    player.z = Math.max(worldBounds.minZ, Math.min(worldBounds.maxZ, player.z + player.vz * dt));
+
+    // Wave Gate Barrier Collision
+    waveGates.forEach(g => {
+        if (!g.cleared && player.x > g.gateX - 1.5) {
+            player.x = g.gateX - 1.5;
+        }
+        if (!g.spawned && player.x >= g.triggerX) {
+            spawnWaveMobs(g);
+        }
+        if (g.spawned && !g.cleared && enemies.length === 0) {
+            g.cleared = true;
+            g.mesh.visible = false;
+            sewageSprings += 30;
+            updateSpringHUD();
+            playSfx('parry');
+            addStyle(150, `+WAVE ${g.waveIndex} CLEARED!`, '#4ade80');
+        }
+    });
+
+    player.y += player.vy * dt;
+    if (player.y > 0) {
+        player.vy -= (player.slamming ? 140 : 46) * dt;
+        player.grounded = false;
+    } else {
+        if (player.slamming) {
+            player.slamming = false;
+            screenShake = 0.5;
+            playSfx('hit');
+            spawnParticles(player.x, 0.5, player.z, '#38bdf8', 20);
+            enemies.forEach(e => {
+                if (Math.hypot(e.x - player.x, e.z - player.z) < 13) {
+                    e.y += 5;
+                    damageEnemy(e, 48 * player.dmgMult, '+GROUND SLAM');
+                }
+            });
+        }
+        player.y = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.jumpsLeft = player.maxJumps;
+    }
+
+    // Check if Ben is inside any Enterable Sewer Village Building (Fade roof translucent!)
+    player.insideBuilding = null;
+    buildings.forEach(b => {
+        const inside = (player.x >= b.minX && player.x <= b.maxX && player.z >= b.minZ && player.z <= b.maxZ);
+        b.roofMat.opacity = inside ? 0.18 : 0.95;
+        if (inside) player.insideBuilding = b.name;
+    });
+
+    // Check Nearest Interactable (Mom's Eggs, Bullies, Village Jobs, Mentor, Armory, Exit)
+    nearestInteractable = null;
+    let bestDist = Infinity;
+    interactables.forEach(it => {
+        const d = Math.hypot(player.x - it.x, player.z - it.z);
+        if (d <= it.radius && d < bestDist) {
+            bestDist = d;
+            nearestInteractable = it;
+        }
+    });
+
+    const banner = document.getElementById('interactBanner');
+    const btn = document.getElementById('interactClickBtn');
+    if (nearestInteractable && !activeDialogue) {
+        banner.style.display = 'block';
+        btn.textContent = nearestInteractable.label;
+        if (nearestInteractable.autoTrigger && !nearestInteractable.triggered) {
+            nearestInteractable.triggered = true;
+            nearestInteractable.onInteract();
+        }
+    } else {
+        banner.style.display = 'none';
+    }
+
+    // Update Player Bullets
+    for (let i = playerBullets.length - 1; i >= 0; i--) {
+        const b = playerBullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+        if (b.kind === 'explosive') b.vy -= 22 * dt;
+        b.life -= dt;
+
+        if (b.kind === 'bounce' && (b.z <= worldBounds.minZ || b.z >= worldBounds.maxZ)) {
+            b.vz *= -1;
+            b.bounces--;
+        }
+
+        b.mesh.position.set(b.x, b.y, b.z);
+
+        let hit = false;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (Math.hypot(b.x - e.x, b.z - e.z) < e.radius + b.radius && Math.abs(b.y - (e.y + 2.8)) < 4.5 * e.scale) {
+                if (b.kind === 'explosive') {
+                    screenShake = 0.4;
+                    spawnParticles(b.x, b.y, b.z, '#fb923c', 18);
+                    enemies.forEach(aoeTarget => {
+                        if (Math.hypot(aoeTarget.x - b.x, aoeTarget.z - b.z) < 10) {
+                            damageEnemy(aoeTarget, b.dmg, '+EXPLOSION');
+                        }
+                    });
+                } else {
+                    if (b.kind === 'freeze') e.freezeTimer = 2.6;
+                    damageEnemy(e, b.dmg);
+                }
+                if (b.kind !== 'pierce') {
+                    hit = true;
+                    break;
+                }
+            }
+        }
+
+        if (hit || b.life <= 0 || b.y < 0) {
+            dynamicGroup.remove(b.mesh);
+            playerBullets.splice(i, 1);
+        }
+    }
+
+    // Update Enemy AI & Multi-Joint Skeletal Animations
+    enemies.forEach(e => {
+        if (e.flashTimer > 0) e.flashTimer -= dt;
+        if (e.freezeTimer > 0) {
+            e.freezeTimer -= dt;
+            return;
+        }
+
+        const dx = player.x - e.x;
+        const dz = player.z - e.z;
+        const dist = Math.hypot(dx, dz) || 1;
+        const spd = e.mode === 'rush' ? 16.5 : (e.isBoss ? 11.5 : 12.0);
+
+        if (dist > 3.2) {
+            e.vx = (dx / dist) * spd;
+            e.vz = (dz / dist) * spd;
+            e.x += e.vx * dt;
+            e.z += e.vz * dt;
+            e.walkCycle += dt * 10;
+        }
+
+        const yawToBen = Math.atan2(dz, dx);
+        e.mesh.position.set(e.x, e.y, e.z);
+        e.mesh.rotation.y = -yawToBen;
+
+        animateCharacterRig(e.mesh, e.walkCycle, spd, true, 0, 0, 0, true, e.flashTimer);
+
+        // Melee Contact Damage to Ben
+        if (dist < e.radius + 1.5 && Math.abs(player.y - e.y) < 4.5 && player.invulnTimer <= 0 && player.dashTimer <= 0) {
+            damagePlayer(e.dmg);
+        }
+
+        // Ranged / Boss Energy Orbs (Can be +PARRIED with Katana!)
+        if (e.mode === 'ranged' || e.isBoss) {
+            e.attackTimer -= dt;
+            if (e.attackTimer <= 0 && dist < 55) {
+                e.attackTimer = e.isBoss ? 1.35 : 2.1;
+                const shots = e.isBoss ? 3 : 1;
+                for (let s = 0; s < shots; s++) {
+                    const ang = yawToBen + (s - Math.floor(shots / 2)) * 0.22;
+                    const orbMesh = new THREE.Mesh(
+                        new THREE.SphereGeometry(e.isBoss ? 0.65 : 0.48, 10, 10),
+                        new THREE.MeshBasicMaterial({ color: '#facc15' })
+                    );
+                    orbMesh.position.set(e.x, e.y + 3.2, e.z);
+                    dynamicGroup.add(orbMesh);
+                    enemyBullets.push({
+                        x: e.x, y: e.y + 3.2, z: e.z,
+                        vx: Math.cos(ang) * 28,
+                        vy: ((player.y + 3.0) - (e.y + 3.2)) / (dist / 28),
+                        vz: Math.sin(ang) * 28,
+                        dmg: e.dmg,
+                        life: 3.5,
+                        mesh: orbMesh
+                    });
+                }
+            }
+        }
+    });
+
+    // Update Enemy Bullets
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const eb = enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        eb.z += eb.vz * dt;
+        eb.life -= dt;
+        eb.mesh.position.set(eb.x, eb.y, eb.z);
+
+        if (Math.hypot(eb.x - player.x, eb.z - player.z) < 1.8 && Math.abs(eb.y - (player.y + 2.8)) < 2.8) {
+            if (player.invulnTimer <= 0 && player.dashTimer <= 0) {
+                damagePlayer(eb.dmg);
+            } else if (player.dashTimer > 0) {
+                addStyle(45, '+DASH DODGE', '#38bdf8');
+            }
+            dynamicGroup.remove(eb.mesh);
+            enemyBullets.splice(i, 1);
+            continue;
+        }
+        if (eb.life <= 0) {
+            dynamicGroup.remove(eb.mesh);
+            enemyBullets.splice(i, 1);
+        }
+    }
+
+    // Update Bio-Cube Heal Orbs & Sewage Springs Pickups
+    for (let i = pickups.length - 1; i >= 0; i--) {
+        const p = pickups[i];
+        p.mesh.rotation.y += 3 * dt;
+        const d = Math.hypot(player.x - p.x, player.z - p.z);
+        if (d < 11 || p.magnetized) {
+            p.x += ((player.x - p.x) / (d || 1)) * 32 * dt;
+            p.z += ((player.z - p.z) / (d || 1)) * 32 * dt;
+            p.mesh.position.set(p.x, p.y, p.z);
+        }
+        if (d < 2.4) {
+            if (p.type === 'heal') {
+                player.hp = Math.min(player.maxHp, player.hp + 18);
+                playSfx('heal');
+            } else {
+                sewageSprings += 12;
+                updateSpringHUD();
+                playSfx('coin');
+            }
+            dynamicGroup.remove(p.mesh);
+            pickups.splice(i, 1);
+        }
+    }
+
+    // Update Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.z += pt.vz * dt;
+        pt.vy -= 28 * dt;
+        pt.life -= dt;
+        pt.mesh.position.set(pt.x, Math.max(0.1, pt.y), pt.z);
+        if (pt.life <= 0) {
+            dynamicGroup.remove(pt.mesh);
+            particles.splice(i, 1);
+        }
+    }
+
+    // Decay Ultrakill Style Meter
+    if (stylePoints > 0 && enemies.length > 0) {
+        stylePoints = Math.max(0, stylePoints - 22 * dt);
+    }
+    for (let i = styleFeed.length - 1; i >= 0; i--) {
+        styleFeed[i].timer -= dt;
+        if (styleFeed[i].timer <= 0) styleFeed.splice(i, 1);
+    }
+}
+
+function damagePlayer(amount) {
+    player.hp -= amount;
+    player.invulnTimer = 0.55;
+    screenShake = 0.45;
+    playSfx('hit');
+    if (player.hp <= 0) {
+        player.hp = player.maxHp;
+        player.x = 10; player.z = 0;
+        startDialogue("EMERGENCY NANO-REVIVE", [
+            "Ben Lee took critical damage and was pulled back to the Village Safe Zone! Tip: Dash with [SHIFT], +PARRY yellow orbs with [F]/Right-Click, and collect green Bio-Cubes!"
+        ]);
+    }
+}
+
+// ============================================================================
+// 8. SYNC 3D CAMERA ([9] 1ST-PERSON EYES vs 3RD-PERSON OVER-THE-SHOULDER)
+// ============================================================================
+function render3DScene() {
+    if (!renderer || !scene || !camera) return;
+
+    const speedMag = Math.hypot(player.vx, player.vz);
+    if (gameState === 'PLAYING') player.facingYaw = camYaw;
+
+    benRig.position.set(player.x, player.y, player.z);
+    benRig.rotation.y = -player.facingYaw;
+
+    animateCharacterRig(
+        benRig,
+        player.walkCycle,
+        speedMag,
+        player.grounded,
+        player.meleeTimer,
+        player.recoilTimer,
+        camPitch,
+        false,
+        0
+    );
+
+    const activeGun = WEAPONS[player.currentGun] || WEAPONS[1];
+    if (benRig.userData.weaponBarrel) {
+        benRig.userData.weaponBarrel.material.color.set(activeGun.color);
+        benRig.userData.weaponBarrel.material.emissive.set(activeGun.color);
+    }
+
+    benLight.position.set(player.x, player.y + 6.5, player.z);
+
+    const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+    const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+    const aim = getAimVector();
+
+    if (cameraViewMode === '1ST') {
+        // 1ST-PERSON VIEW: Looking directly through Ben Lee's eyes!
+        benRig.visible = false;
+        fpViewGroup.visible = true;
+
+        const isMoving = speedMag > 0.5;
+        const bobX = isMoving ? Math.cos(player.walkCycle * 0.5) * 0.04 : 0;
+        const bobY = isMoving ? Math.abs(Math.sin(player.walkCycle)) * 0.05 : 0;
+        const recoilZ = player.recoilTimer > 0 ? (player.recoilTimer / 0.14) * 0.26 : 0;
+        const slashRot = player.meleeTimer > 0 ? -Math.sin((1 - player.meleeTimer / 0.22) * Math.PI) * 1.4 : 0;
+
+        fpArmRig.position.set(0.65 + bobX, -0.58 - bobY, -1.2 + recoilZ);
+        fpArmRig.rotation.set(slashRot, -slashRot * 0.5, 0);
+        fpArmRig.userData.coreMat.color.set(activeGun.color);
+        fpArmRig.userData.coreMat.emissive.set(activeGun.color);
+        fpArmRig.userData.blade.visible = (player.currentGun === 0 || player.meleeTimer > 0);
+
+        const eyeX = player.x;
+        const eyeY = player.y + 4.55 + bobY * 1.8;
+        const eyeZ = player.z;
+        camera.position.set(eyeX + shakeX, eyeY + shakeY, eyeZ);
+        camera.lookAt(eyeX + aim.x * 40, eyeY + aim.y * 40, eyeZ + aim.z * 40);
+    } else {
+        // 3RD-PERSON OVER-THE-SHOULDER VIEW: Orbits smoothly with 360° Mouse-Look!
+        benRig.visible = true;
+        fpViewGroup.visible = false;
+
+        const distBehind = 10.8;
+        const shoulderOffset = 1.6;
+        const rightX = -Math.sin(camYaw) * shoulderOffset;
+        const rightZ = Math.cos(camYaw) * shoulderOffset;
+
+        const pivotX = player.x + rightX;
+        const pivotY = player.y + 4.3;
+        const pivotZ = player.z + rightZ;
+
+        const camX = pivotX - aim.x * distBehind + shakeX;
+        const camY = Math.max(0.8, pivotY - aim.y * distBehind + 1.7) + shakeY;
+        const camZ = pivotZ - aim.z * distBehind;
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(pivotX + aim.x * 50, pivotY + aim.y * 50, pivotZ + aim.z * 50);
+    }
+
+    renderer.render(scene, camera);
+}
+
+// ============================================================================
+// 9. 2D TACTICAL HUD CANVAS (CROSSHAIR, HEALTH/STAMINA, BOSS BAR, STYLE METER)
+// ============================================================================
+function render2DHUD() {
+    ctx.clearRect(0, 0, W, H);
+    if (gameState === 'MENU') return;
+
+    // 1. Bottom-Left Player Health, 3 Dash Stamina Pips & Active Building Status
+    const padX = 18;
+    const padY = H - 155;
+    ctx.fillStyle = 'rgba(8, 13, 26, 0.86)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.fillRect(padX, padY, 245, 76);
+    ctx.strokeRect(padX, padY, 245, 76);
+
+    // Health Bar
+    const hpPct = Math.max(0, Math.min(1, player.hp / player.maxHp));
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(padX + 12, padY + 12, 220, 22);
+    ctx.fillStyle = hpPct > 0.35 ? '#22c55e' : '#ef4444';
+    ctx.fillRect(padX + 12, padY + 12, 220 * hpPct, 22);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 13px "JetBrains Mono", monospace';
+    ctx.fillText(`HP: ${Math.ceil(player.hp)} / ${player.maxHp}`, padX + 20, padY + 28);
+
+    // 3 Ultrakill Dash Stamina Bars
+    for (let d = 0; d < 3; d++) {
+        const fill = Math.max(0, Math.min(1, player.dashes - d));
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(padX + 12 + d * 75, padY + 44, 69, 14);
+        ctx.fillStyle = fill >= 1 ? '#38bdf8' : '#0284c7';
+        ctx.fillRect(padX + 12 + d * 75, padY + 44, 69 * fill, 14);
+    }
+
+    if (player.insideBuilding) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = '700 13px "Rajdhani", sans-serif';
+        ctx.fillText(`🏠 INSIDE: ${player.insideBuilding.toUpperCase()}`, padX, padY - 8);
+    }
+
+    // 2. Top-Center Colossal Boss Health Bar
+    if (currentBoss && currentBoss.hp > 0) {
+        const bw = Math.min(540, W * 0.65);
+        const bx = (W - bw) / 2;
+        const by = 62;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.fillRect(bx - 6, by - 6, bw + 12, 42);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.strokeRect(bx - 6, by - 6, bw + 12, 42);
+
+        const bPct = Math.max(0, currentBoss.hp / currentBoss.maxHp);
+        ctx.fillStyle = '#be123c';
+        ctx.fillRect(bx, by + 14, bw * bPct, 16);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 14px "Rajdhani", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`☠️ ${currentBoss.name} — ${Math.ceil(currentBoss.hp)} / ${currentBoss.maxHp} HP`, W / 2, by + 10);
+        ctx.textAlign = 'left';
+    }
+
+    // 3. Top-Right ULTRAKILL Style Rank Meter
+    if (gameState === 'PLAYING') {
+        let curRank = STYLE_RANKS[0];
+        for (const r of STYLE_RANKS) {
+            if (stylePoints >= r.min) curRank = r;
+        }
+        const sx = W - 235;
+        const sy = 64;
+        ctx.fillStyle = 'rgba(8, 13, 26, 0.85)';
+        ctx.fillRect(sx, sy, 218, 155);
+        ctx.strokeStyle = curRank.color;
+        ctx.strokeRect(sx, sy, 218, 155);
+
+        ctx.fillStyle = curRank.color;
+        ctx.font = '900 30px "Rajdhani", sans-serif';
+        ctx.fillText(curRank.rank, sx + 14, sy + 34);
+
+        ctx.font = '700 14px "Rajdhani", sans-serif';
+        ctx.fillText(curRank.title, sx + 85, sy + 24);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(`${Math.floor(stylePoints)} PTS`, sx + 85, sy + 38);
+
+        styleFeed.forEach((item, idx) => {
+            ctx.fillStyle = item.color;
+            ctx.font = '700 12px "JetBrains Mono", monospace';
+            ctx.fillText(item.label, sx + 14, sy + 64 + idx * 17);
+        });
+    }
+
+    // 4. Center Dynamic Crosshair Reticle
+    const cx = W / 2;
+    const cy = H / 2;
+    const bloom = player.recoilTimer > 0 ? player.recoilTimer * 50 : 0;
+    const rad = 9 + bloom;
+    ctx.strokeStyle = cameraViewMode === '1ST' ? '#4ade80' : '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.moveTo(cx - (rad + 8), cy); ctx.lineTo(cx - (rad - 3), cy);
+    ctx.moveTo(cx + (rad - 3), cy); ctx.lineTo(cx + (rad + 8), cy);
+    ctx.moveTo(cx, cy - (rad + 8)); ctx.lineTo(cx, cy - (rad - 3));
+    ctx.moveTo(cx, cy + (rad - 3)); ctx.lineTo(cx, cy + (rad + 8));
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+// ============================================================================
+// 10. UI HELPERS, HOTBAR, SHOP, 24-LEVEL SELECTOR & INPUT LISTENERS
+// ============================================================================
+function updateSpringHUD() {
+    document.getElementById('springCountDisplay').textContent = sewageSprings;
+    document.getElementById('shopSpringsCount').textContent = sewageSprings;
+}
+
+function toggleCameraView() {
+    cameraViewMode = (cameraViewMode === '3RD') ? '1ST' : '3RD';
+    document.getElementById('camToggleBtn').textContent = `🎥 View [9]: ${cameraViewMode} PERSON`;
+    playSfx('coin');
+    focusGameCanvas();
+}
+
+function renderHotbar() {
+    const hb = document.getElementById('hotbarContainer');
+    hb.innerHTML = '';
+    WEAPONS.forEach((w, idx) => {
+        const btn = document.createElement('div');
+        btn.className = `slot-btn ${player.currentGun === idx ? 'active' : ''} ${w.unlocked ? '' : 'locked'}`;
+        btn.title = `${w.name} [${w.key}] - ${w.desc}`;
+        btn.innerHTML = `
+            <span class="slot-key">${w.key}</span>
+            <span class="text-lg">${w.icon}</span>
+            <span class="text-[9px] font-bold text-slate-300 truncate max-w-[48px]">${w.name.split(' ')[0]}</span>
+        `;
+        btn.addEventListener('click', () => {
+            if (!w.unlocked) {
+                openShopModal();
+                return;
+            }
+            player.currentGun = idx;
+            renderHotbar();
+            focusGameCanvas();
+        });
+        hb.appendChild(btn);
+    });
+}
+
+function openShopModal() {
+    updateSpringHUD();
+    const wList = document.getElementById('shopWeaponsList');
+    wList.innerHTML = '';
+    WEAPONS.forEach((w, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/90 p-2.5 rounded-xl border border-slate-700 flex items-center justify-between gap-2';
+        card.innerHTML = `
+            <div>
+                <div class="font-bold text-white text-sm">${w.icon} ${w.name} <span class="text-xs text-cyan-400">[Key ${w.key}]</span></div>
+                <div class="text-xs text-slate-400">${w.desc}</div>
+            </div>
+        `;
+        const btn = document.createElement('button');
+        btn.className = `steam-btn shrink-0 ${w.unlocked ? 'steam-btn-green' : 'steam-btn-amber'}`;
+        btn.textContent = w.unlocked ? (player.currentGun === idx ? 'EQUIPPED' : 'EQUIP') : `BUY (${w.price} 🌀)`;
+        btn.onclick = () => {
+            if (w.unlocked) {
+                player.currentGun = idx;
+                renderHotbar();
+                openShopModal();
+            } else if (sewageSprings >= w.price) {
+                sewageSprings -= w.price;
+                w.unlocked = true;
+                player.currentGun = idx;
+                playSfx('parry');
+                updateSpringHUD();
+                renderHotbar();
+                openShopModal();
+            } else {
+                playSfx('hit');
+            }
+        };
+        card.appendChild(btn);
+        wList.appendChild(card);
+    });
+
+    const uList = document.getElementById('shopUpgradesList');
+    uList.innerHTML = '';
+    SHOP_UPGRADES.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/90 p-2.5 rounded-xl border border-slate-700 flex items-center justify-between gap-2';
+        card.innerHTML = `
+            <div>
+                <div class="font-bold text-white text-sm">${u.icon} ${u.name}</div>
+                <div class="text-xs text-slate-400">${u.desc}</div>
+            </div>
+        `;
+        const btn = document.createElement('button');
+        btn.className = 'steam-btn steam-btn-amber shrink-0';
+        btn.textContent = `BUY (${u.price} 🌀)`;
+        btn.onclick = () => {
+            if (sewageSprings < u.price) {
+                playSfx('hit');
+                return;
+            }
+            sewageSprings -= u.price;
+            playSfx('heal');
+            if (u.id === 'heal') player.hp = player.maxHp;
+            else if (u.id === 'maxhp') { player.maxHp += 30; player.hp = player.maxHp; }
+            else if (u.id === 'dmg') player.dmgMult += 0.2;
+            else if (u.id === 'speed_coil') player.speedMult += 0.25;
+            else if (u.id === 'gravity_coil') player.maxJumps += 1;
+            else if (u.id === 'regen_coil') player.regenRate += 4;
+            updateSpringHUD();
+        };
+        card.appendChild(btn);
+        uList.appendChild(card);
+    });
+
+    document.getElementById('shopModal').style.display = 'flex';
+}
+
+function populateLevelsUI() {
+    const sel = document.getElementById('quickSceneSelect');
+    const grid = document.getElementById('levelsGrid');
+    grid.innerHTML = '';
+
+    LEVELS.forEach((lvl, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = lvl.boss ? `☠️ L${lvl.num}: ${lvl.boss.name}` : `🌊 L${lvl.num}: ${lvl.theme.name}`;
+        sel.appendChild(opt);
+
+        const btn = document.createElement('button');
+        btn.className = `steam-btn flex-col items-start p-2.5 text-left ${lvl.boss ? 'border-rose-500/70 bg-rose-950/40' : ''}`;
+        btn.innerHTML = `
+            <div class="font-extrabold text-cyan-300 text-xs">SECTOR ${lvl.num} ${lvl.boss ? '• ☠️ BOSS' : ''}</div>
+            <div class="text-white font-bold text-xs truncate w-full">${lvl.boss ? lvl.boss.name : lvl.theme.name}</div>
+            <div class="text-[10px] text-amber-300">Job: ${lvl.npc.job}</div>
+        `;
+        btn.onclick = () => {
+            document.getElementById('levelsModal').style.display = 'none';
+            loadSewerLevel(idx);
+        };
+        grid.appendChild(btn);
+    });
+
+    sel.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val === 'house') buildPrologueTokyoHome();
+        else if (val === 'street') buildPrologueSakuraStreet();
+        else loadSewerLevel(parseInt(val, 10));
+        focusGameCanvas();
+    });
+}
+
+// DUAL MOUSE-LOOK AIMING (Works both with Pointer Lock AND normal cursor movement in iframe preview!)
+container.addEventListener('mousedown', (e) => {
+    focusGameCanvas();
+    if (e.button === 0) mouse.leftDown = true;
+    if (e.button === 2) {
+        mouse.rightDown = true;
+        if (gameState === 'PLAYING') performKatanaSlash();
+    }
+    if (!activeDialogue && container.requestPointerLock) {
+        try {
+            const p = container.requestPointerLock();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (err) {}
+    }
+});
+
+window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) mouse.leftDown = false;
+    if (e.button === 2) mouse.rightDown = false;
+});
+
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+window.addEventListener('mousemove', (e) => {
+    let dx = 0;
+    let dy = 0;
+    if (document.pointerLockElement) {
+        dx = e.movementX || 0;
+        dy = e.movementY || 0;
+    } else {
+        if (mouse.lastX !== null && mouse.lastY !== null) {
+            dx = e.clientX - mouse.lastX;
+            dy = e.clientY - mouse.lastY;
+        }
+        mouse.lastX = e.clientX;
+        mouse.lastY = e.clientY;
+    }
+
+    if (gameState === 'MENU' || activeDialogue) return;
+
+    const sens = document.pointerLockElement ? 0.0028 : 0.0045;
+    camYaw += dx * sens;
+    camPitch = Math.max(-1.15, Math.min(1.15, camPitch - dy * sens));
+});
+
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+
+    if (e.code === 'Digit9') {
+        toggleCameraView();
+        return;
+    }
+    if (e.code === 'KeyB') {
+        const sm = document.getElementById('shopModal');
+        if (sm.style.display === 'flex') sm.style.display = 'none';
+        else openShopModal();
+        return;
+    }
+    if (e.code === 'KeyE') {
+        if (activeDialogue) {
+            advanceDialogue();
+        } else if (nearestInteractable) {
+            nearestInteractable.onInteract();
+        }
+        return;
+    }
+    if (e.code === 'Space') {
+        if (activeDialogue) {
+            advanceDialogue();
+            return;
+        }
+        if (player.jumpsLeft > 0) {
+            player.vy = 19;
+            player.grounded = false;
+            player.jumpsLeft--;
+            playSfx('dash');
+        }
+    }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (player.dashes >= 1 && player.dashTimer <= 0) {
+            player.dashes -= 1;
+            player.dashTimer = 0.2;
+            playSfx('dash');
+        }
+    }
+    if (e.code === 'KeyC' || e.code === 'ControlLeft') {
+        if (!player.grounded) {
+            player.slamming = true;
+            player.vy = -42;
+        }
+    }
+    if (e.code === 'KeyF') {
+        if (gameState === 'PLAYING') performKatanaSlash();
+    }
+
+    // Keys 1-8 Weapon Selection
+    if (e.code.startsWith('Digit')) {
+        const num = parseInt(e.code.replace('Digit', ''), 10);
+        if (num >= 1 && num <= 8) {
+            const w = WEAPONS[num - 1];
+            if (w && w.unlocked) {
+                player.currentGun = num - 1;
+                renderHotbar();
+            }
+        }
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+// UI Button Wire-ups
+document.getElementById('startPrologueBtn').onclick = () => buildPrologueTokyoHome();
+document.getElementById('startSewerBtn').onclick = () => loadSewerLevel(0);
+document.getElementById('camToggleBtn').onclick = () => toggleCameraView();
+document.getElementById('shopOpenTopBtn').onclick = () => openShopModal();
+document.getElementById('closeShopBtn').onclick = () => {
+    document.getElementById('shopModal').style.display = 'none';
+    focusGameCanvas();
+};
+document.getElementById('levelSelectBtn').onclick = () => {
+    document.getElementById('levelsModal').style.display = 'flex';
+};
+document.getElementById('closeLevelsBtn').onclick = () => {
+    document.getElementById('levelsModal').style.display = 'none';
+    focusGameCanvas();
+};
+document.getElementById('lvlJumpHouseBtn').onclick = () => {
+    document.getElementById('levelsModal').style.display = 'none';
+    buildPrologueTokyoHome();
+};
+document.getElementById('lvlJumpStreetBtn').onclick = () => {
+    document.getElementById('levelsModal').style.display = 'none';
+    buildPrologueSakuraStreet();
+};
+document.getElementById('interactClickBtn').onclick = () => {
+    if (nearestInteractable) nearestInteractable.onInteract();
+    focusGameCanvas();
+};
+document.getElementById('bubbleNextBtn').onclick = () => advanceDialogue();
+
+document.getElementById('muteBtn').onclick = () => {
+    soundMuted = !soundMuted;
+    document.getElementById('muteBtn').textContent = soundMuted ? '🔇 MUTED' : '🔊 SFX';
+    focusGameCanvas();
+};
+
+document.getElementById('fullscreenBtn').onclick = () => {
+    try {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    } catch (e) {}
+    handleResize();
+    focusGameCanvas();
+};
+
+document.getElementById('downloadBtn').onclick = () => {
+    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'BlockBuster_TokyoSewers_SteamEdition.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+};
+
+// ============================================================================
+// 11. BOOTSTRAP & MAIN ANIMATION LOOP
+// ============================================================================
+let lastFrameTime = performance.now();
+
+function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    updateGame(dt);
+    render3DScene();
+    render2DHUD();
+
+    requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('load', () => {
+    initThreeJS();
+    renderHotbar();
+    populateLevelsUI();
+    updateSpringHUD();
+    // Pre-build Tokyo Home behind the start menu so the 3D scene is immediately visible and alive
+    buildPrologueTokyoHome();
+    gameState = 'MENU';
+    document.getElementById('menuOverlay').style.display = 'flex';
+    document.getElementById('bubbleOverlay').style.display = 'none';
+    requestAnimationFrame(gameLoop);
+});
+</script>
+</body>
+</html>
